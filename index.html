@@ -1278,7 +1278,7 @@ function lobbyTick(){
     // il capo stanza decide chi "entra": i posti liberi si riempiono piano piano
     if(!lobby.end)lobby.end=now+FILL_MIN+Math.random()*FILL_MIN*.8;
     const need=ROOM_MAX-Math.min(ROOM_MAX,real.length);
-    while(lobby.fk.length>need){const k=lobby.fk.findIndex((f,i)=>f.at>now&&i===lobby.fk.length-1);lobby.fk.splice(k>=0?k:lobby.fk.length-1,1)}
+    while(lobby.fk.length>need)lobby.fk.pop();
     while(lobby.fk.length<need){const left=need-lobby.fk.length,from=Math.max(now+1500,(lobby.fk.length?lobby.fk[lobby.fk.length-1].at:now)+1500);
       lobby.fk.push(newFake(from+Math.random()*Math.max(1500,(lobby.end-from)/left)))}
     fakes=lobby.fk.filter(f=>f.at<=now);
@@ -1288,7 +1288,9 @@ function lobbyTick(){
   const key=show.map(m=>m.id).join();if(key!==lobby.key){lobby.key=key;const old=lobby.shown||new Set();show.forEach(m=>m.fresh=!old.has(m.id));lobby.shown=new Set(show.map(m=>m.id));renderLobby(show);if(lobby.key&&old.size)sfx.boop&&sfx.boop()}
   $('#lbBar').style.width=(show.length/ROOM_MAX*100)+'%';
   $('#lbStatus').textContent=`${U('FOUND')} ${show.length}/${ROOM_MAX} · `+(show.length>=ROOM_MAX?U('STARTS')+'…':U('SEARCHING'));
-  if(!amHost||show.length<ROOM_MAX||lobby.going)return;
+  // un giocatore vero appena entrato prende il posto di un bot: qualche secondo per vedersi in sala
+  if(real.length!==lobby.nReal){if(real.length>(lobby.nReal||0))lobby.joinT=now;lobby.nReal=real.length}
+  if(!amHost||show.length<ROOM_MAX||lobby.going||now-(lobby.joinT||0)<4000)return;
   lobby.going=true;
   const members=real.slice(0,ROOM_MAX).map(m=>({id:m.id,n:cleanName(m.n),s:m.s|0,o:m.o|0}));
   const msg={t:'go',tr:save.track,room:myId+now.toString(36),members,bots:makeBots(ROOM_MAX-members.length,members.map(m=>m.s),fakes),delay:3200,v:NETV};
