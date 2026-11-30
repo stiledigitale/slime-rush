@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Slime Rush</title>
+<title>Jelly Slime Rush</title>
 <!--FONTS-->
 <!--PORTAL_SDK-->
 <style>
@@ -106,6 +106,8 @@ tr.me td{color:var(--pink)}
 .mleft,.mright{display:flex;flex-direction:column;align-items:center;gap:min(1.4vh,10px);width:100%;min-height:0}
 .mleft{flex:1;justify-content:center}
 .logo{font:clamp(46px,min(12vw,9vh),92px)/.85 'Lilita One',sans-serif;margin:0;color:#ff3d8b;text-align:center;text-shadow:0 5px 0 #b3105a,0 9px 0 rgba(42,24,64,.35);transform:rotate(-3deg);animation:wob 3s ease-in-out infinite}
+.logo em{display:block;font-style:normal;font-size:.5em;color:#7ff6ff;text-shadow:0 4px 0 #1f8fa8,0 7px 0 rgba(42,24,64,.35);letter-spacing:.08em;margin-bottom:.06em}
+.blogo small{display:block;font-size:.5em;color:#3fc8e6;text-shadow:0 4px 0 #1f7fa0;letter-spacing:.08em}
 .logo span{display:block;color:#ffe066;text-shadow:0 5px 0 #b97a00,0 9px 0 rgba(42,24,64,.35);font-size:.82em}
 @keyframes wob{0%,100%{transform:rotate(-3deg) scale(1)}50%{transform:rotate(2deg) scale(1.04,.97)}}
 .stage{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0;flex:1;width:100%}
@@ -213,7 +215,7 @@ tr.me td{color:var(--pink)}
 </div>
 <div id="count"></div><div id="banner"></div>
 
-<div id="boot"><div class="blogo">SLIME<br>RUSH</div><div class="bbar"><i id="bootBar"></i></div></div>
+<div id="boot"><div class="blogo"><small>JELLY</small>SLIME<br>RUSH</div><div class="bbar"><i id="bootBar"></i></div></div>
 
 <div id="menu" class="scr hide">
   <div class="mtop">
@@ -222,7 +224,7 @@ tr.me td{color:var(--pink)}
   </div>
   <div class="mmain">
     <div class="mleft">
-      <h1 class="logo">SLIME<span>RUSH</span></h1>
+      <h1 class="logo"><em>JELLY</em>SLIME<span>RUSH</span></h1>
       <div class="stage"><button class="arr" id="prevSk" aria-label="Prev">‹</button><canvas id="pv"></canvas><button class="arr" id="nextSk" aria-label="Next">›</button></div>
       <div class="skname"><b id="skName"></b><span id="skInfo"></span></div>
     </div>

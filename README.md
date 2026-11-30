@@ -1,4 +1,4 @@
-# Slime Rush
+# Jelly Slime Rush
 
 Gioco web di corse tra slime a cubo (Stile Digitale).
 

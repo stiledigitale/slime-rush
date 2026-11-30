@@ -17,6 +17,6 @@ open('dist/web/index.html','w').write(h.replace('<!--PORTAL_SDK-->','')+body)
 open('dist/gamepix/index.html','w').write(h.replace('<!--PORTAL_SDK-->',GP)+body)
 lic=open(F+'lilita-one/LICENSE').read()+"\n\n-----\n\n"+open(F+'nunito/LICENSE').read()
 open('dist/gamepix/FONTS-LICENSE.txt','w').write(lic)
-with zipfile.ZipFile('dist/slime-rush-gamepix.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('dist/jelly-slime-rush-gamepix.zip','w',zipfile.ZIP_DEFLATED) as z:
     z.write('dist/gamepix/index.html','index.html');z.write('dist/gamepix/FONTS-LICENSE.txt','FONTS-LICENSE.txt')
-for f in ['dist/web/index.html','dist/gamepix/index.html','dist/slime-rush-gamepix.zip']:print(f,os.path.getsize(f)//1024,'KB')
+for f in ['dist/web/index.html','dist/gamepix/index.html','dist/jelly-slime-rush-gamepix.zip']:print(f,os.path.getsize(f)//1024,'KB')
