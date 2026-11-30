@@ -682,7 +682,7 @@ function drawWorld(){
 function camUpdate(dt){
   const vis=Math.min(H/15.5,W/12.5),hw=W/2/vis,hh=H/2/vis;let tx,ty;
   if(state==='menu'){const b=racers[1];tx=b.x+2;ty=b.y+2}
-  else{const p=player;tx=p.x+(p.mode==='wall'?-p.ws*2:p.dir*3)+(p.vx||0)*.12;ty=(p.dead>0?p.safe.y:p.y)+(p.mode==='wall'?2.5:1.5)}
+  else{const p=(window.__follow!=null&&racers[window.__follow])||player;tx=p.x+(p.mode==='wall'?-p.ws*2:p.dir*3)+(p.vx||0)*.12;ty=(p.dead>0?p.safe.y:p.y)+(p.mode==='wall'?2.5:1.5)}
   cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);
   cam.x=T.w+2<2*hw?T.w/2:Math.max(hw-1.5,Math.min(T.w+1.5-hw,cam.x));cam.y=T.h+2<2*hh?T.h/2:Math.max(hh-1.5,Math.min(T.h+1.5-hh,cam.y));
 }
@@ -722,8 +722,10 @@ function frameLoop(now){
   }
   if(state==='race'||state==='result'){
     if(state==='race')raceT+=dt;
-    Core.update(TR,player,player.fin?{press:false,hold:false}:{press:inp.press,hold:inp.hold},dt,emit);
+    const AB=window.__auto!=null&&racers[window.__auto];
+    if(!AB)Core.update(TR,player,player.fin?{press:false,hold:false}:{press:inp.press,hold:inp.hold},dt,emit);
     for(const b of racers)if(b.bot&&authority(b))updBot(b,dt);
+    if(AB){AB.hide=true;AB.left=true;for(const k of ['x','y','px','py','vx','vy','mode','dir','ws','ax','ay','lap','prog','seg','s','dead','fin','time'])player[k]=AB[k];if(AB.mode==='rope'&&!(player.ropeT>0))player.ropeT=.01}
     netTick(dt);
     updItems(dt);
   }
@@ -1395,7 +1397,7 @@ function showResult(){
 }
 
 /*ENDMENU*/
-if(QS.get('dbg'))window.__dbg={get save(){return save},get player(){return player},get state(){return state},get TRI(){return TRI},showResult,finishMe(t){player.fin=true;player.time=t;player.place=1;racers.forEach(r=>{if(!r.me){r.fin=true;r.time=t+5}});showResult()}};
+if(QS.get('dbg'))window.__R=()=>racers;if(QS.get('dbg'))window.__big=(i,o,S,face)=>{const c=document.createElement('canvas');c.width=c.height=S;const keep=ctx;ctx=c.getContext('2d');ctx.setTransform(S*.47,0,0,-S*.47,S/2,S*.58);drawCube({sq:0,blink:1,look:.3,face:face||'happy',skin:SKINS[i],outfit:OUTFITS[o]},0,0,0,1,SKINS[i].c);ctx=keep;return c.toDataURL()};if(QS.get('dbg'))window.__dbg={get save(){return save},get player(){return player},get state(){return state},get TRI(){return TRI},showResult,finishMe(t){player.fin=true;player.time=t;player.place=1;racers.forEach(r=>{if(!r.me){r.fin=true;r.time=t+5}});showResult()}};
 window.__slime=()=>player&&{x:player.x,y:player.y,mode:player.mode,lap:player.lap,prog:player.prog};
 initSave();applyIP();loadTrack(save.track);lbView.track=TRACKS[save.track].id;
 (async function boot(){
