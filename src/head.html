@@ -134,7 +134,7 @@ tr.me td{color:var(--pink)}
 .lbr .ln{flex:1;font:17px 'Lilita One',sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lbr .ln small{font-size:12px;color:var(--pink)}.lbr .lt{font:17px 'Lilita One',sans-serif}
 .lbmsg{text-align:center;font-weight:900;color:var(--ink);opacity:.75;margin:18px 0}.lbmsg.sm{font-size:12px;margin:6px 0}.lbsep{text-align:center;font:14px 'Lilita One',sans-serif;color:var(--ink);opacity:.6;margin:8px 0 4px}
 .lbres{display:none;align-items:center;justify-content:center;gap:8px;font:18px 'Lilita One',sans-serif;color:#2a1840;background:#fff3d6;border-radius:16px;padding:6px 10px;margin:8px 0;flex-wrap:wrap}.lbres.on{display:flex}
-.lbres .sbtn{padding:6px 12px;font-size:15px}.lob .ltr{font:18px 'Lilita One',sans-serif;color:#fff;opacity:.9;margin:0}
+.lbres .sbtn{padding:6px 12px;font-size:15px}.lob .ltr{font:18px 'Lilita One',sans-serif;color:var(--pink);margin:0}
 .badge{position:absolute;top:-8px;right:-6px;width:26px;height:26px;border-radius:50%;background:#ff3d4f;color:#fff;font:18px/22px 'Lilita One',sans-serif;font-style:normal;border:2px solid #fff;animation:jelly 1.2s infinite}
 .play{width:min(100%,460px);margin-top:4px;font-size:clamp(30px,5vh,42px);padding:12px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
@@ -190,6 +190,10 @@ tr.me td{color:var(--pink)}
 .lbList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
 .lbP{display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid #f1d3e3;border-radius:16px;padding:4px 2px 6px;font:13px 'Lilita One',sans-serif;color:#2a1840;min-width:0}
 .lbP img{width:58px;height:58px}.lbP span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.lbP.me{border-color:var(--pink);color:var(--pink)}
+.lbnick{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;font:15px 'Lilita One',sans-serif;color:#2a1840}
+.lbnick input{width:min(100%,260px);text-align:center;font:22px 'Lilita One',sans-serif;color:var(--pink);border:3px solid #f1d3e3;border-radius:16px;padding:6px 10px;background:#fff;outline:none}
+.lbnick input:focus{border-color:var(--pink)}
+.lbP.fresh{animation:jelly .5s ease-out}
 .lbP.empty{opacity:.45}.lbP.empty i{font-size:34px;height:58px;display:grid;place-items:center;font-style:normal}
 #oNick{width:100%;font:18px 'Lilita One',sans-serif;padding:10px 14px;border-radius:14px;border:3px solid #f1d3e3;color:#2a1840;background:#fff;user-select:text;-webkit-user-select:text}
 #oNick:focus{outline:none;border-color:var(--pink)}
@@ -242,10 +246,11 @@ tr.me td{color:var(--pink)}
 <div id="res" class="scr hide"><div class="resIn" id="resBox"></div></div>
 <div id="lobby" class="scr hide"><div class="resIn lob">
   <h1 class="lt">🌐 <span data-t="ONLINE"></span></h1><p class="ltr" id="lbTrk"></p>
+  <label class="lbnick"><span data-t="NICK"></span><input id="lbNick" maxlength="12" autocomplete="off" spellcheck="false"></label>
   <p class="sub" id="lbStatus"></p>
   <div class="lbBar"><i id="lbBar"></i></div>
   <div class="lbList" id="lbList"></div>
-  <div class="row"><button class="big hide" id="lbBots" data-t="BOTSPLAY"></button><button class="big alt" id="lbCancel" data-t="CANCEL"></button></div>
+  <div class="row"><button class="big alt" id="lbCancel" data-t="CANCEL"></button></div>
 </div></div>
 <div id="toast"></div>
 
