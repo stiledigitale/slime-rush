@@ -196,6 +196,10 @@ tr.me td{color:var(--pink)}
 .lbnick input{width:min(100%,260px);text-align:center;font:22px 'Lilita One',sans-serif;color:var(--pink);border:3px solid #f1d3e3;border-radius:16px;padding:6px 10px;background:#fff;outline:none}
 .lbnick input:focus{border-color:var(--pink)}
 .lbP.fresh{animation:jelly .5s ease-out}
+.frbtn{width:min(100%,460px);border:3px solid #fff;border-radius:18px;background:linear-gradient(#b48cff,#7b4dff);color:#fff;font:clamp(17px,2.6vh,21px) 'Lilita One',sans-serif;padding:8px;box-shadow:0 5px 0 #4b25b8;cursor:pointer;text-shadow:0 2px 0 rgba(42,24,64,.4)}
+.lbcode{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff3d6;border:3px dashed #ffb84d;border-radius:18px;padding:8px 16px;width:min(100%,320px)}
+.lbcode small{font:14px 'Lilita One',sans-serif;color:#2a1840;opacity:.7}.lbcode b{font:46px/1 'Lilita One',sans-serif;letter-spacing:.18em;color:#ff3d8b;text-shadow:0 3px 0 #b3105a}
+.lbcode .row2{display:flex;gap:8px}.frd{font-weight:800;color:var(--ink);margin:0 0 12px;line-height:1.3}.frrow{display:flex;gap:8px;align-items:center}.frrow input{flex:1;min-width:0;text-align:center;text-transform:uppercase;letter-spacing:.2em;font:24px 'Lilita One',sans-serif;color:var(--pink);border:3px solid #f1d3e3;border-radius:14px;padding:8px;outline:none}
 .lbP.empty{opacity:.45}.lbP.empty i{font-size:34px;height:58px;display:grid;place-items:center;font-style:normal}
 #oNick{width:100%;font:18px 'Lilita One',sans-serif;padding:10px 14px;border-radius:14px;border:3px solid #f1d3e3;color:#2a1840;background:#fff;user-select:text;-webkit-user-select:text}
 #oNick:focus{outline:none;border-color:var(--pink)}
@@ -220,7 +224,7 @@ tr.me td{color:var(--pink)}
 <div id="menu" class="scr hide">
   <div class="mtop">
     <div class="coins" id="coinsBox"><i class="drop"></i><b id="coins">0</b></div>
-    <div class="mbtns"><button class="ib" id="mSnd" aria-label="Audio">♪</button><button class="ib" id="mOpt" aria-label="Options">⚙</button></div>
+    <div class="mbtns"><button class="ib" id="mShare" aria-label="Share">🔗</button><button class="ib" id="mSnd" aria-label="Audio">♪</button><button class="ib" id="mOpt" aria-label="Options">⚙</button></div>
   </div>
   <div class="mmain">
     <div class="mleft">
@@ -238,6 +242,7 @@ tr.me td{color:var(--pink)}
       </div>
       <button class="trkbtn" id="bTrack"><span class="ti">🗺️</span><span class="tx"><small data-t="TRACKSEL"></small><b id="bTrackN"></b></span><span class="go">›</span></button>
       <div class="playrow"><button class="big play" id="bPlay"><span data-t="PLAY"></span></button><button class="big online" id="bOnline">🌐 <span data-t="ONLINE"></span></button></div>
+      <button class="frbtn" id="bFriends">👫 <span data-t="FRIENDS"></span></button>
       <div class="mfoot" id="mFoot"></div>
     </div>
   </div>
@@ -249,10 +254,11 @@ tr.me td{color:var(--pink)}
 <div id="lobby" class="scr hide"><div class="resIn lob">
   <h1 class="lt">🌐 <span data-t="ONLINE"></span></h1><p class="ltr" id="lbTrk"></p>
   <label class="lbnick"><span data-t="NICK"></span><input id="lbNick" maxlength="12" autocomplete="off" spellcheck="false"></label>
+  <div class="lbcode hide" id="lbCodeBox"><small data-t="CODE"></small><b id="lbCode"></b><div class="row2"><button class="sbtn" id="lbCopy"></button><button class="sbtn gold" id="lbInv"></button></div></div>
   <p class="sub" id="lbStatus"></p>
   <div class="lbBar"><i id="lbBar"></i></div>
   <div class="lbList" id="lbList"></div>
-  <div class="row"><button class="big alt" id="lbCancel" data-t="CANCEL"></button></div>
+  <div class="row"><button class="big hide" id="lbGo" data-t="START_NOW"></button><button class="big alt" id="lbCancel" data-t="CANCEL"></button></div>
 </div></div>
 <div id="toast"></div>
 
@@ -1244,23 +1250,25 @@ function transport(){
   if(QS.get('net')==='local'&&'BroadcastChannel' in window)return LocalT;
   return window.supabase&&window.supabase.createClient?SupaT:null;
 }
-let NET=null,lobby=null,ONL=false;
+let NET=null,lobby=null,ONL=false,lastPriv=null;
 
 /* --- sala d'attesa --- */
 const FAKEN=['Luca07','Giuly','Marco_98','SlimeKing','Ale_x','Fede2012','Bubu','Chiara','Matty','Tommy_G','Nico','Lollo','Giorgia','Ste','Vale','Leo10','Mia','Emma_B',
  'Kevin','Noah','Lucas','Lena','Max_M','Toni','Pablo','Lucía','Hugo','Inès','Jules','Ben','Finn','Hanna','Pedro','Bia','Rafa','Zoe','KiraXD','NinjaPro','GummyBoy',
  'Jellyfan','xSlimex','ProGamer','DarkJelly','Sara_04','Ricky','Paoletto','Mimì','Tiz','Gabri','Davide','Martina','Andre_22','Simo','Elisa','Lorenzo','Bea','Manu'];
 const FILL_MIN=(+QS.get('lbwait')||50)*1000;   // la sala si riempie in circa 50-95 secondi
-function openOnline(){
+function openOnline(code){
   if(lobby||NET)return;ac();$('#panel').classList.add('hide');
-  const T_=transport();$('#lobby').classList.remove('hide');$('#lbList').innerHTML='';$('#lbBar').style.width='0%';
+  const T_=transport();if(code&&!T_){toast(U('NONET'));return}$('#lobby').classList.remove('hide');$('#lbList').innerHTML='';$('#lbBar').style.width='0%';
   if(TRI!==save.track)loadTrack(save.track);$('#lbTrk').textContent='🗺️ '+U('TRK_'+TRACKS[save.track].id);
   const ni=$('#lbNick');ni.value=cleanName(myName());
-  lobby={t0:Date.now(),list:[],ch:null,iv:0,local:!T_,T:T_,fk:[],rf:[],rfT:0,lfT:0,me:{id:myId,n:cleanName(myName()),s:save.color,o:save.outfit||0,t:Date.now(),v:NETV}};
-  $('#lbStatus').textContent=U('SEARCHING');
+  lobby={code:code||null,t0:Date.now(),list:[],ch:null,iv:0,local:!T_,T:T_,fk:[],rf:[],rfT:0,lfT:0,me:{id:myId,n:cleanName(myName()),s:save.color,o:save.outfit||0,t:Date.now(),v:NETV}};
+  $('#lbStatus').textContent=U('SEARCHING');$('#lbCodeBox').classList.toggle('hide',!code);$('#lbGo').classList.add('hide');
+  $('#lbCopy').textContent=U('COPY');$('#lbInv').textContent=U('INVITE');
+  if(code){$('#lbCode').textContent=code;$('#lbTrk').textContent='👫 '+U('FRIENDS')}
   if(T_){
-    lobby.ch=T_.chan('sr_lobby_v'+NETV+'_'+TRACKS[save.track].id,lobbyMsg,l=>{if(!lobby)return;lobby.list=l.filter(m=>m&&m.v===NETV).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)).slice(0,30)},
-      st=>{if(!lobby)return;if(st==='err'&&lobby.list.length<=1)goLocal()});
+    lobby.ch=T_.chan(code?'sr_priv_v'+NETV+'_'+code:'sr_lobby_v'+NETV+'_'+TRACKS[save.track].id,lobbyMsg,l=>{if(!lobby)return;lobby.list=l.filter(m=>m&&m.v===NETV).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)).slice(0,30)},
+      st=>{if(!lobby)return;if(st==='err'&&lobby.list.length<=1){if(lobby.code){closeLobby();toast(U('NONET'))}else goLocal()}});
     lobby.ch.track(lobby.me)}
   else goLocal();
   lobby.iv=setInterval(lobbyTick,250);
@@ -1275,7 +1283,7 @@ function renderLobby(show){
   $('#lbList').innerHTML=show.slice(0,ROOM_MAX).map((m,i)=>`<div class="lbP${m.id===myId?' me':''}${m.fresh?' fresh':''}"><img src="${thumb(Math.min(SKINS.length-1,m.s|0),Math.min(OUTFITS.length-1,m.o|0))}" alt=""><span>${i===0?'👑 ':''}${cleanName(m.n)}</span></div>`).join('')+
     Array.from({length:Math.max(0,ROOM_MAX-show.length)},()=>`<div class="lbP empty"><i>⏳</i><span>…</span></div>`).join('')}
 function lobbyTick(){
-  if(!lobby)return;const now=Date.now(),real=lobbyReal(),host=real[0],amHost=host.id===myId;let fakes;
+  if(!lobby)return;if(lobby.code)return privTick();const now=Date.now(),real=lobbyReal(),host=real[0],amHost=host.id===myId;let fakes;
   if(amHost){
     // il capo stanza decide chi "entra": i posti liberi si riempiono piano piano
     if(!lobby.end)lobby.end=now+FILL_MIN+Math.random()*FILL_MIN*.8;
@@ -1298,6 +1306,23 @@ function lobbyTick(){
   const msg={t:'go',tr:save.track,room:myId+now.toString(36),members,bots:makeBots(ROOM_MAX-members.length,members.map(m=>m.s),fakes),delay:3200,v:NETV};
   if(lobby.ch)lobby.ch.send(msg);setTimeout(()=>enterRoom(msg),lobby.local?400:60);
 }
+function privTick(){const real=lobbyReal(),amHost=real[0].id===myId,show=real.slice(0,ROOM_MAX);
+  const key=show.map(m=>m.id+m.n).join();if(key!==lobby.key){const old=lobby.shown||new Set();show.forEach(m=>m.fresh=!old.has(m.id));if(lobby.key&&show.length>old.size)sfx.boop&&sfx.boop();lobby.key=key;lobby.shown=new Set(show.map(m=>m.id));renderLobby(show)}
+  $('#lbBar').style.width=(show.length/ROOM_MAX*100)+'%';
+  $('#lbStatus').textContent=`${U('FOUND')} ${show.length}/${ROOM_MAX} · `+(amHost?U('WAIT_FR'):U('WAIT_HOST'));
+  $('#lbGo').classList.toggle('hide',!amHost||lobby.going)}
+function privGo(){if(!lobby||!lobby.code||lobby.going)return;const real=lobbyReal();if(real[0].id!==myId)return;lobby.going=true;
+  const members=real.slice(0,ROOM_MAX).map(m=>({id:m.id,n:cleanName(m.n),s:m.s|0,o:m.o|0}));
+  const msg={t:'go',tr:save.track,room:lobby.code+Date.now().toString(36),members,bots:makeBots(ROOM_MAX-members.length,members.map(m=>m.s)),delay:3200,v:NETV};
+  lobby.ch.send(msg);setTimeout(()=>enterRoom(msg),60)}
+const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>Array.from({length:5},()=>CODE_AB[Math.floor(Math.random()*CODE_AB.length)]).join('');
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+const gameURL=()=>{if(PORTAL_NAME==='none')return /^https?:/.test(location.protocol)?location.origin+location.pathname:'';const r=document.referrer||'';return /^https:\/\/([a-z0-9-]+\.)*gamepix\.com\//.test(r)?r.split('?')[0].split('#')[0]:''};
+async function shareText(text,url){
+  try{if(navigator.share){await navigator.share(url?{text,url}:{text});return true}}catch(e){if(e&&e.name==='AbortError')return true}
+  try{await navigator.clipboard.writeText(url?text+' '+url:text);toast('📋 '+U('COPIED'));return true}catch(e){}
+  return false}
 function lobbyMsg(p){if(!lobby||!p||p.v!==NETV)return;
   if(p.t==='lf'){const real=lobbyReal();if(real[0]&&p.h===real[0].id){lobby.rf=p.f;lobby.rfT=Date.now()}return}
   if(p.t==='go'&&p.members.some(m=>m.id===myId))enterRoom(p)}
@@ -1310,7 +1335,7 @@ function makeBots(nb,taken,fakes=[]){
     const fk=fakes[i];if(fk)return {s:fk.s|0,n:fk.n,fk:1,st,pi,f:+Math.max(.5,Math.min(1.04,dur/tg[i])).toFixed(3),o:fk.o|0};
     return {s:si,n:si>=6?SKINS[si].n:names[i%names.length],st,pi,f:+Math.max(.5,Math.min(1.04,dur/tg[i])).toFixed(3),o:Math.random()<.4?1+Math.floor(Math.random()*(OUTFITS.length-1)):0}})}
 function enterRoom(p){
-  if(NET)return;const T_=lobby&&!lobby.local?lobby.T:null;closeLobby();
+  if(NET)return;const T_=lobby&&!lobby.local?lobby.T:null;lastPriv=lobby&&lobby.code||null;closeLobby();
   loadTrack(p.tr|0);
   if(!T_){start({online:p});return}
   NET={room:p.room,members:p.members,bots:p.bots,host:p.members[0].id,isHost:p.members[0].id===myId,sendT:0,hostSeen:0,T:T_};
@@ -1482,6 +1507,7 @@ const UI_NEW={
    DAYRANK:'Ranking de hoje',NEWREC:'Novo recorde!',BEST:'Recorde',NOREC:'Sem recorde',TRK_lab:'Laboratório Gelatina',TRK_fab:'Fábrica de Doces',
    TD_lab:'O clássico: suba o poço quicando e faça grandes balanços com a corda.',TD_fab:'Cheio de cruzamentos: por cima ou por baixo? Túnel baixo, atalhos e poço.',ON:'de'}};
 for(const l in UI_NEW){UI[l]=Object.assign(UI[l]||{},UI_NEW[l])}
+const UI_FR={"it": {"FRIENDS": "GIOCA CON GLI AMICI", "FR_D": "Gara privata: crea una stanza e manda il codice ai tuoi amici, oppure inserisci il codice che ti hanno mandato.", "CREATE": "CREA STANZA E INVITA", "JOIN": "ENTRA", "CODE": "Codice stanza", "ENTER_CODE": "Hai un codice?", "COPY": "📋 COPIA", "COPIED": "Copiato!", "INVITE": "📨 INVITA", "SHARE_G": "Condividi il gioco", "START_NOW": "VIA!", "WAIT_HOST": "Aspetta che il capo stanza premi VIA!", "WAIT_FR": "Aspetto gli amici…", "INV_TXT": "Sfidami a Jelly Slime Rush! Codice stanza: {c}", "SHARE_TXT": "Gioca con me a Jelly Slime Rush, corse di slime gommosi!", "BADCODE": "Codice non valido", "ROOMFULL": "Stanza piena o già partita"}, "en": {"FRIENDS": "PLAY WITH FRIENDS", "FR_D": "Private race: create a room and send the code to your friends, or enter the code they sent you.", "CREATE": "CREATE ROOM & INVITE", "JOIN": "JOIN", "CODE": "Room code", "ENTER_CODE": "Got a code?", "COPY": "📋 COPY", "COPIED": "Copied!", "INVITE": "📨 INVITE", "SHARE_G": "Share the game", "START_NOW": "GO!", "WAIT_HOST": "Wait for the host to press GO!", "WAIT_FR": "Waiting for friends…", "INV_TXT": "Race me in Jelly Slime Rush! Room code: {c}", "SHARE_TXT": "Play Jelly Slime Rush with me, squishy slime races!", "BADCODE": "Invalid code", "ROOMFULL": "Room full or already started"}, "es": {"FRIENDS": "JUGAR CON AMIGOS", "FR_D": "Carrera privada: crea una sala y envía el código a tus amigos, o escribe el código que te enviaron.", "CREATE": "CREAR SALA E INVITAR", "JOIN": "ENTRAR", "CODE": "Código de sala", "ENTER_CODE": "¿Tienes un código?", "COPY": "📋 COPIAR", "COPIED": "¡Copiado!", "INVITE": "📨 INVITAR", "SHARE_G": "Compartir el juego", "START_NOW": "¡YA!", "WAIT_HOST": "Espera a que el anfitrión pulse ¡YA!", "WAIT_FR": "Esperando a los amigos…", "INV_TXT": "¡Échame una carrera en Jelly Slime Rush! Código de sala: {c}", "SHARE_TXT": "¡Juega conmigo a Jelly Slime Rush, carreras de slimes blanditos!", "BADCODE": "Código no válido", "ROOMFULL": "Sala llena o ya empezada"}, "fr": {"FRIENDS": "JOUER ENTRE AMIS", "FR_D": "Course privée : crée un salon et envoie le code à tes amis, ou entre le code qu'ils t'ont envoyé.", "CREATE": "CRÉER ET INVITER", "JOIN": "ENTRER", "CODE": "Code du salon", "ENTER_CODE": "Tu as un code ?", "COPY": "📋 COPIER", "COPIED": "Copié !", "INVITE": "📨 INVITER", "SHARE_G": "Partager le jeu", "START_NOW": "PARTEZ !", "WAIT_HOST": "Attends que l'hôte appuie sur PARTEZ !", "WAIT_FR": "J'attends les amis…", "INV_TXT": "Défie-moi sur Jelly Slime Rush ! Code du salon : {c}", "SHARE_TXT": "Joue avec moi à Jelly Slime Rush, des courses de slimes tout mous !", "BADCODE": "Code invalide", "ROOMFULL": "Salon plein ou déjà lancé"}, "de": {"FRIENDS": "MIT FREUNDEN SPIELEN", "FR_D": "Privates Rennen: Erstelle einen Raum und schick den Code an deine Freunde, oder gib den Code ein, den du bekommen hast.", "CREATE": "RAUM ERSTELLEN & EINLADEN", "JOIN": "BEITRETEN", "CODE": "Raumcode", "ENTER_CODE": "Hast du einen Code?", "COPY": "📋 KOPIEREN", "COPIED": "Kopiert!", "INVITE": "📨 EINLADEN", "SHARE_G": "Spiel teilen", "START_NOW": "LOS!", "WAIT_HOST": "Warte, bis der Gastgeber LOS! drückt", "WAIT_FR": "Warte auf Freunde…", "INV_TXT": "Fahr gegen mich in Jelly Slime Rush! Raumcode: {c}", "SHARE_TXT": "Spiel mit mir Jelly Slime Rush, Rennen mit knautschigen Slimes!", "BADCODE": "Ungültiger Code", "ROOMFULL": "Raum voll oder schon gestartet"}, "pt": {"FRIENDS": "JOGAR COM AMIGOS", "FR_D": "Corrida privada: crie uma sala e mande o código para seus amigos, ou digite o código que você recebeu.", "CREATE": "CRIAR SALA E CONVIDAR", "JOIN": "ENTRAR", "CODE": "Código da sala", "ENTER_CODE": "Tem um código?", "COPY": "📋 COPIAR", "COPIED": "Copiado!", "INVITE": "📨 CONVIDAR", "SHARE_G": "Compartilhar o jogo", "START_NOW": "JÁ!", "WAIT_HOST": "Espere o anfitrião apertar JÁ!", "WAIT_FR": "Esperando os amigos…", "INV_TXT": "Corra comigo em Jelly Slime Rush! Código da sala: {c}", "SHARE_TXT": "Jogue Jelly Slime Rush comigo, corridas de slimes molinhos!", "BADCODE": "Código inválido", "ROOMFULL": "Sala cheia ou já começou"}};for(const l in UI_FR)Object.assign(UI[l],UI_FR[l]);
 
 // missioni e trofei: [es, fr, de, pt] nello stesso ordine
 const MIS_X=[['Termina 2 carreras','Termine 2 courses','Beende 2 Rennen','Termine 2 corridas'],['Sube al podio','Monte sur le podium','Komm aufs Podest','Suba ao pódio'],
@@ -1730,7 +1756,12 @@ $('#prevSk').addEventListener('click',()=>stepSkin(-1));$('#nextSk').addEventLis
 $('#buySk').addEventListener('click',()=>buySkin(pvIdx));
 $('#pv').addEventListener('pointerdown',()=>{ac();pv.sq=-.45;pv.sqv=0;pv.jig=1;pv.face=pick(['happy','wee','taunt','surprised','open']);pv.faceT=1;sfx.jump&&sfx.jump();voice({pitch:SKINS[pvIdx].v,me:true,vcd:0},pick(['giggle','yay','wee','hop','ooh']),1,0)});
 $('#mSnd').addEventListener('click',()=>{ac();setAudioMode((audioMode+1)%3);renderMenu()});
-$('#mOpt').addEventListener('click',()=>openPanel('opts'));$('#bTrack').addEventListener('click',()=>{ac();openPanel('tracks')});
+$('#mOpt').addEventListener('click',()=>openPanel('opts'));
+$('#bFriends').addEventListener('click',()=>{ac();openPanel('friends')});$('#mShare').addEventListener('click',()=>shareGame());
+function shareGame(){shareText(U('SHARE_TXT'),gameURL())}
+function shareInvite(){if(!lobby||!lobby.code)return;const u=gameURL();shareText(U('INV_TXT').replace('{c}',lobby.code),u?u+'?room='+lobby.code:'')}
+$('#lbCopy').addEventListener('click',async()=>{if(!lobby||!lobby.code)return;try{await navigator.clipboard.writeText(lobby.code);toast('📋 '+U('COPIED'))}catch(e){toast(lobby.code)}});
+$('#lbInv').addEventListener('click',shareInvite);$('#lbGo').addEventListener('click',()=>{ac();privGo()});$('#bTrack').addEventListener('click',()=>{ac();openPanel('tracks')});
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>openPanel(t.dataset.p)));
 $('#pClose').addEventListener('click',closePanel);$('#panel').addEventListener('pointerdown',e=>{if(e.target.id==='panel')closePanel()});
 $('#bPlay').addEventListener('click',()=>{ac();start()});
@@ -1771,6 +1802,14 @@ function drawPanel(){
     B.innerHTML=ch('lbT',TRACKS.map(t=>[t.id,U('TRK_'+t.id)]),L.track)+ch('lbP',[['day',U('P_DAY')],['week',U('P_WEEK')],['all',U('P_ALL')]],L.period)+ch('lbM',[['all',U('M_ALL')],['solo','🤖 '+U('M_SOLO')],['online','🌐 '+U('M_ONLINE')]],L.mode)+'<div id="lbBody" class="lbbody"></div>';
     const on=(id,key)=>$('#'+id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;L[key]=b.dataset.v;drawPanel()};on('lbT','track');on('lbP','period');on('lbM','mode');
     lbLoad()}
+  else if(k==='friends'){$('#pTitle').textContent='👫 '+U('FRIENDS');
+    B.innerHTML=`<p class="frd">${U('FR_D')}</p><button class="big" id="frNew" style="width:100%">${U('CREATE')}</button>
+     <div class="sec">🔑 ${U('ENTER_CODE')}</div><div class="frrow"><input id="frCode" maxlength="5" placeholder="ABC12" autocomplete="off" spellcheck="false"><button class="sbtn gold" id="frJoin">${U('JOIN')}</button></div>
+     <div class="sec">🔗 ${U('SHARE_G')}</div><button class="big alt" id="frShare" style="width:100%">🔗 ${U('SHARE_G')}</button>`;
+    const ci=$('#frCode');ci.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#frJoin').click()};ci.oninput=()=>{ci.value=normCode(ci.value)};
+    $('#frNew').onclick=()=>{ac();openOnline(newCode())};
+    $('#frJoin').onclick=()=>{const c=normCode(ci.value);if(c.length!==5){toast(U('BADCODE'));ci.focus();return}ac();openOnline(c)};
+    $('#frShare').onclick=()=>shareGame()}
   else if(k==='opts'){$('#pTitle').textContent=U('OPTIONS');
     const ch=(id,opts,cur)=>`<div class="chips" id="${id}">${opts.map(([v,n])=>`<button class="chip${String(cur)===String(v)?' sel':''}" data-v="${v}">${n}</button>`).join('')}</div>`;
     B.innerHTML=`<div class="optrow"><h4>${U('NICK')}</h4><input id="oNick" maxlength="12" value="${cleanName(myName())}" autocomplete="off"></div><div class="optrow"><h4>${U('PLAYERS')}</h4>${ch('oNp',[[4,'4'],[6,'6'],[8,'8']],save.np||8)}</div>
@@ -1847,7 +1886,7 @@ function showResult(){
    <div class="row">${Portal.canReward()?`<button class="big alt" id="bDouble">📺 ${U('DOUBLE')}</button>`:''}<button class="big" id="bAgain">${ONL?U('ONLINEAGAIN'):U('AGAIN')}</button><button class="big alt" id="bMenu">MENU</button></div>`;
   $('#res').classList.remove('hide');$('#hud').classList.add('hide');
   if(player.fin&&player.time>=30)lbSubmit(tid,ONL?'online':'solo',player.time,pl,N);
-  $('#bAgain').onclick=()=>{ac();if(ONL){leaveRoom();$('#res').classList.add('hide');state='menu';setupDemo();$('#menu').classList.remove('hide');openOnline()}else start()};$('#bMenu').onclick=toMenu;
+  $('#bAgain').onclick=()=>{ac();if(ONL){const pc=lastPriv;leaveRoom();$('#res').classList.add('hide');state='menu';setupDemo();$('#menu').classList.remove('hide');openOnline(pc)}else start()};$('#bMenu').onclick=toMenu;
   const bd=$('#bDouble');if(bd)bd.onclick=async()=>{if(resDoubled)return;bd.disabled=true;const ok=await Portal.reward();if(ok){resDoubled=true;save.coins+=resCoins;persist();$('#earnN').textContent=resCoins*2;toast(`${U('GOT')} <i class="drop"></i> ${resCoins}`);bd.remove()}else bd.disabled=false};
 }
 
@@ -1863,6 +1902,7 @@ initSave();applyIP();loadTrack(save.track);lbView.track=TRACKS[save.track].id;
   try{await Portal.loaded()}catch(e){}
   $('#boot').classList.add('out');setTimeout(()=>$('#boot').remove(),500);
   toMenu();requestAnimationFrame(frameLoop);
+  const rc=normCode(QS.get('room'));if(rc.length===5){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>openOnline(rc),400)}
 })();
 }
 </script>
