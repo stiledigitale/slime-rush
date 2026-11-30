@@ -141,16 +141,27 @@ tr.me td{color:var(--pink)}
 .play{width:min(100%,460px);margin-top:4px;font-size:clamp(30px,5vh,42px);padding:12px;animation:breathe 1.6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
 .mfoot{color:#fff;font-weight:900;font-size:14px;opacity:.9;text-align:center;text-shadow:0 2px 0 rgba(42,24,64,.6)}
-@media (orientation:landscape) and (min-width:700px){
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
   .mmain{flex-direction:row;justify-content:center;gap:4vw}
   .mleft{flex:1;max-width:48vw;justify-content:center}.mleft .stage{flex:none}.mright{flex:none;width:min(42vw,440px)}
   #pv{width:min(44vh,34vw);height:min(44vh,34vw)}
   .logo{font-size:clamp(40px,9vh,80px)}
 }
+@media (orientation:landscape) and (min-aspect-ratio:5/4) and (max-height:520px){
+  #menu{padding:6px 10px}.mmain{gap:2vw}.mright{gap:6px;width:min(50vw,420px)}.mleft{gap:4px}
+  .logo{font-size:clamp(26px,10vh,54px)}#pv{width:min(40vh,30vw);height:min(40vh,30vw)}
+  .skname b{font-size:clamp(16px,5vh,24px)}.skname span{font-size:12px}
+  .tab{padding:4px 2px;border-radius:14px;box-shadow:0 3px 0 #e3a9c6}.tab .ti{font-size:clamp(16px,6vh,24px)}
+  .trkbtn{min-height:0;padding:3px 10px}.trkbtn .ti{font-size:18px}.trkbtn b{font-size:clamp(13px,4vh,17px)}
+  .playrow .play{font-size:clamp(20px,7vh,30px);padding:6px}.online{font-size:clamp(14px,4.5vh,20px);padding:6px}
+  .frbtn{font-size:clamp(13px,4vh,17px);padding:4px}.mfoot{font-size:11px}.ib{width:36px;height:36px;font-size:16px}
+  .buy{padding:5px 14px;font-size:16px}
+}
+@media (orientation:landscape) and (max-height:520px){#lobby .resIn{padding:8px 12px;gap:4px;max-height:100%;overflow:auto}.lob .lt{font-size:30px}.lbP img{width:38px;height:38px}.lbcode b{font-size:30px}.lbnick input{font-size:16px;padding:3px}}
 /* ---- pannello ---- */
 #panel{z-index:20;align-items:end;padding:0}
 .sheet{width:min(640px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--cream);border-radius:28px 28px 0 0;border:4px solid #fff;border-bottom:0;box-shadow:0 -10px 40px rgba(42,24,64,.45);animation:up .3s ease-out}
-@media (orientation:landscape) and (min-width:700px){#panel{align-items:center;padding:16px}.sheet{border-radius:28px;border-bottom:4px solid #fff;max-height:92vh}}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#panel{align-items:center;padding:16px}.sheet{border-radius:28px;border-bottom:4px solid #fff;max-height:92vh}}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .shHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
 .shHead h2{margin:0;font:28px 'Lilita One',sans-serif;color:var(--pink)}
