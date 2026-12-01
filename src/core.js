@@ -49,7 +49,7 @@ function findAnchor(tr,p){
 function newRacer(tr){const s=tr.T.start;
   return {x:s[0],y:s[1],vx:0,vy:0,dir:1,mode:'ground',fn:[0,1],ws:0,ax:0,ay:0,ropeL:0,coy:0,jbuf:0,bumpT:0,bumpDir:1,aCool:0,boostT:0,dead:0,freeze:0,
     safe:{x:s[0],y:s[1],dir:1},fin:false,time:0,deaths:0,lap:0,seg:0,s:0,prog:0}}
-function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.vy=Math.max(p.vy*.5,-1);p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
+function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<-.5;p.vy=p.wslide?p.vy*.8:Math.max(p.vy*.5,-1);p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
 function wallJump(p,emit){p.dir=-p.ws;p.vx=p.dir*K.WJX;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p)}
 function step(tr,p,inp,h,emit){
   const hold=inp.hold&&!p.fin;
@@ -69,12 +69,12 @@ function step(tr,p,inp,h,emit){
     return;
   }
   if(p.mode==='wall'){
-    p.wallT+=h;p.vy=Math.max(p.vy-K.G*h,-2.2);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
+    p.wallT+=h;p.vy=p.wslide?Math.max(p.vy-K.G*.55*h,-9):Math.max(p.vy-K.G*h,-2.2);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
     const c=collide(tr,p);
     if(c.floor&&p.vy<=0){p.mode='ground';p.fn=c.fn;p.dir=-p.ws;p.bumpDir=p.ws;p.bumpT=.28;emit('bump',p);return}
     if(c.ceil&&p.vy>0)p.vy=0;
     if(c.wall!==p.ws){p.mode='air';if(p.vy>0){p.vy=Math.max(p.vy,5);p.vx=p.ws*K.RUN;p.dir=p.ws;emit('mantle',p)}else{p.dir=-p.ws;p.vx=p.dir*2}return}
-    if(p.wallT>K.CLING){p.mode='air';p.dir=-p.ws;p.vx=p.dir*2.5;emit('slip',p)}
+    if(!p.wslide&&p.wallT>K.CLING){p.mode='air';p.dir=-p.ws;p.vx=p.dir*2.5;emit('slip',p)}
     return;
   }
   const target=p.dir*(K.RUN+(p.boostT>0?K.SPD:0))*(p.fin?.3:1)*(p.slowT>0?.55:1)*(p.stunT>0?.08:1);
