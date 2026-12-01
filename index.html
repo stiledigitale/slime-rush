@@ -345,7 +345,7 @@ function findAnchor(tr,p){
 function newRacer(tr){const s=tr.T.start;
   return {x:s[0],y:s[1],vx:0,vy:0,dir:1,mode:'ground',fn:[0,1],ws:0,ax:0,ay:0,ropeL:0,coy:0,jbuf:0,bumpT:0,bumpDir:1,aCool:0,boostT:0,dead:0,freeze:0,
     safe:{x:s[0],y:s[1],dir:1},fin:false,time:0,deaths:0,lap:0,seg:0,s:0,prog:0}}
-function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<-.5;p.vy=p.wslide?p.vy*.8:Math.max(p.vy*.5,-1);p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
+function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<1.5;p.vy=p.wslide?Math.min(p.vy,0):p.vy*.5;p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
 function wallJump(p,emit){p.dir=-p.ws;p.vx=p.dir*K.WJX;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p)}
 function step(tr,p,inp,h,emit){
   const hold=inp.hold&&!p.fin;
@@ -365,7 +365,7 @@ function step(tr,p,inp,h,emit){
     return;
   }
   if(p.mode==='wall'){
-    p.wallT+=h;p.vy=p.wslide?Math.max(p.vy-K.G*.55*h,-9):Math.max(p.vy-K.G*h,-2.2);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
+    p.wallT+=h;if(p.vy<0)p.wslide=true;p.vy=Math.max(p.vy-K.G*(p.wslide?.7:1)*h,-10);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
     const c=collide(tr,p);
     if(c.floor&&p.vy<=0){p.mode='ground';p.fn=c.fn;p.dir=-p.ws;p.bumpDir=p.ws;p.bumpT=.28;emit('bump',p);return}
     if(c.ceil&&p.vy>0)p.vy=0;
@@ -1009,6 +1009,11 @@ function drawRacerFx(r){
   const st=r.me?r.stunT:r.stun;
   if(st>0){for(let i=0;i<3;i++){const a=perf*6+i*2.1;txt('★',r.x+Math.cos(a)*.55,r.y+.75+Math.sin(a)*.15,.32,'#ffd23f')}}
   if(r.slowT>0&&Math.random()<.15)parts.push({x:r.x+rnd(-.4,.4),y:r.y-.4,vx:0,vy:-1,l:.5,s:.06,c:r.noRopeT>0?'#fff':'#9be36a',r:0});
+  // scivola strusciando sulla parete: gocce di gelatina, scia e "fsss"
+  if(r.mode==='wall'&&!r.hide&&(r.vy||0)<-1.2){const ws=r.ws||r.dir||1,sp=Math.min(1,-r.vy/9);
+    if(Math.random()<.35+sp*.5)parts.push({x:r.x+ws*.46,y:r.y-.35+rnd(-.1,.1),vx:-ws*rnd(.4,1.6),vy:rnd(.5,2.2)*sp,l:rnd(.25,.5),s:rnd(.05,.11),c:Math.random()<.5?r.light||'#fff':'#fff',r:0});
+    r.jig=Math.max(r.jig||0,.12*sp);r.rub=(r.rub||0)-1/60;
+    if(r.me&&r.rub<=0){r.rub=.11;noise(.12,2600+sp*900,1200,1.1,.035+sp*.04)}}
 }
 
 /* ===== EFFETTI SCENOGRAFICI ===== */

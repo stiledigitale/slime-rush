@@ -530,6 +530,11 @@ function drawRacerFx(r){
   const st=r.me?r.stunT:r.stun;
   if(st>0){for(let i=0;i<3;i++){const a=perf*6+i*2.1;txt('★',r.x+Math.cos(a)*.55,r.y+.75+Math.sin(a)*.15,.32,'#ffd23f')}}
   if(r.slowT>0&&Math.random()<.15)parts.push({x:r.x+rnd(-.4,.4),y:r.y-.4,vx:0,vy:-1,l:.5,s:.06,c:r.noRopeT>0?'#fff':'#9be36a',r:0});
+  // scivola strusciando sulla parete: gocce di gelatina, scia e "fsss"
+  if(r.mode==='wall'&&!r.hide&&(r.vy||0)<-1.2){const ws=r.ws||r.dir||1,sp=Math.min(1,-r.vy/9);
+    if(Math.random()<.35+sp*.5)parts.push({x:r.x+ws*.46,y:r.y-.35+rnd(-.1,.1),vx:-ws*rnd(.4,1.6),vy:rnd(.5,2.2)*sp,l:rnd(.25,.5),s:rnd(.05,.11),c:Math.random()<.5?r.light||'#fff':'#fff',r:0});
+    r.jig=Math.max(r.jig||0,.12*sp);r.rub=(r.rub||0)-1/60;
+    if(r.me&&r.rub<=0){r.rub=.11;noise(.12,2600+sp*900,1200,1.1,.035+sp*.04)}}
 }
 
 /* ===== EFFETTI SCENOGRAFICI ===== */
