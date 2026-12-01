@@ -899,24 +899,49 @@ function netTick(dt){
   for(const r of racers)if(r.remote||(r.bot&&!NET.isHost))updRemote(r,dt);
   // il capo stanza è sparito: passa il ruolo
   if(!NET.isHost&&state==='race'){const hs=perf-(byNid(NET.host)||{}).seen;if(NET.hostSeen&&hs>3){const alive=[myId,...racers.filter(r=>r.remote&&perf-r.seen<3).map(r=>r.nid)].sort();NET.host=alive[0];if(NET.host===myId){NET.isHost=true;for(const b of racers)if(b.bot){b.f=b.f||.7}}}}
-  NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=1/8;
-  const p=player,msg={t:'s',i:myId,x:+p.x.toFixed(2),y:+p.y.toFixed(2),c:MCODE[p.mode]*2+(p.dir>0?1:0),ax:p.mode==='rope'?+p.ax.toFixed(2):0,ay:p.mode==='rope'?+p.ay.toFixed(2):0,
+  NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=1/12;
+  const p=player,msg={t:'s',i:myId,tt:Math.round(performance.now()),x:+p.x.toFixed(2),y:+p.y.toFixed(2),vx:+(p.vx||0).toFixed(1),vy:+(p.vy||0).toFixed(1),c:MCODE[p.mode]*2+(p.dir>0?1:0),ax:p.mode==='rope'?+p.ax.toFixed(2):0,ay:p.mode==='rope'?+p.ay.toFixed(2):0,
     l:p.lap,p:+p.prog.toFixed(1),f:p.fin?1:0,tm:+(p.time||0).toFixed(2),st:(p.stunT>0)?1:0,sh:p.shieldT>0?1:0,bo:p.boostT>0?1:0,fc:p.face,d:p.dead>0?1:0};
-  if(NET.isHost)msg.b=racers.filter(r=>r.bot).map(b=>[+b.x.toFixed(2),+b.y.toFixed(2),MCODE[b.mode]*2+(b.dir>0?1:0),+(b.ax||0).toFixed(2),+(b.ay||0).toFixed(2),b.dead?1:0,b.lap,+b.prog.toFixed(1),b.fin?1:0,+(b.time||0).toFixed(2),b.stun>0?1:0,+b.bt.toFixed(3),b.face]);
+  if(NET.isHost)msg.b=racers.filter(r=>r.bot).map(b=>[+b.x.toFixed(2),+b.y.toFixed(2),MCODE[b.mode]*2+(b.dir>0?1:0),+(b.ax||0).toFixed(2),+(b.ay||0).toFixed(2),b.dead?1:0,b.lap,+b.prog.toFixed(1),b.fin?1:0,+(b.time||0).toFixed(2),b.stun>0?1:0,+b.bt.toFixed(3),b.face,+(b.vx||0).toFixed(1),+(b.vy||0).toFixed(1)]);
   NET.ch.send(msg);
 }
-function applyNetState(r,a){
-  r.tx=a.x;r.ty=a.y;r.seen=perf;const pm=r.mode;r.mode=MODES[a.c>>1];r.dir=a.c&1?1:-1;r.ws=r.dir;r.ax=a.ax;r.ay=a.ay;r.lap=a.l;r.prog=a.p;
-  if(r.mode==='rope'&&pm!=='rope')r.ropeT=0;if(pm==='air'&&r.mode==='ground'){r.sqv-=6;r.jig=.4}if(r.mode==='wall'&&pm!=='wall')r.sq=.3;
-  r.stun=a.st?1:0;r.shieldT=a.sh?1:0;r.boostT=a.bo?1:0;r.dead=!!a.d;if(a.fc&&!(r.faceT>0))r.face=a.fc;
+// ---- movimento degli altri: buffer di istantanee + interpolazione (niente scatti) ----
+const NET_DELAY=120;   // ms di ritardo voluto: sempre due istantanee tra cui interpolare
+function applyNetState(r,a,ts){
+  r.seen=perf;r.lap=a.l;r.prog=a.p;
+  r.stun=a.st?1:0;r.shieldT=a.sh?1:0;r.boostT=a.bo?1:0;if(a.fc&&!(r.faceT>0))r.face=a.fc;
   if(a.f&&!r.fin){r.fin=true;r.time=a.tm;r.place=++finCount;setFace(r,'happy',5)}
-  if(r.tx0===undefined||Math.hypot(r.tx-r.x,r.ty-r.y)>5){r.x=r.tx;r.y=r.ty}r.tx0=1;
+  const now=performance.now();if(ts===undefined)ts=now;
+  const o=now-ts;if(r.noff===undefined||o<r.noff)r.noff=o;else r.noff+=(o-r.noff)*.02;   // differenza d'orologio (segue il minimo)
+  const S=r.snaps||(r.snaps=[]),last=S[S.length-1];
+  if(last&&ts<=last.t)return;                       // pacchetto vecchio o doppio
+  const jump=last&&Math.hypot(a.x-last.x,a.y-last.y)>4;   // ripartenza / teletrasporto
+  S.push({t:ts,x:a.x,y:a.y,vx:a.vx,vy:a.vy,c:a.c,ax:a.ax,ay:a.ay,d:a.d,j:jump});if(S.length>14)S.shift();
+  if(r.tx0===undefined){r.x=a.x;r.y=a.y;r.tx0=1;netMode(r,S[S.length-1])}
 }
-function updRemote(r,dt){r.px=r.x;r.py=r.y;if(r.tx===undefined)return;const k=Math.min(1,dt*14);r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;r.vx=(r.x-r.px)/Math.max(dt,1e-3);r.vy=(r.y-r.py)/Math.max(dt,1e-3)}
+function netMode(r,s){if(r.curSnap===s)return;r.curSnap=s;const pm=r.mode;r.mode=MODES[s.c>>1];r.dir=s.c&1?1:-1;r.ws=r.dir;r.ax=s.ax;r.ay=s.ay;r.dead=!!s.d;
+  if(r.mode==='rope'&&pm!=='rope')r.ropeT=0;if(pm==='air'&&r.mode==='ground'){r.sqv-=6;r.jig=.4}if(r.mode==='wall'&&pm!=='wall')r.sq=.3}
+function updRemote(r,dt){
+  r.px=r.x;r.py=r.y;const S=r.snaps;if(!S||!S.length)return;
+  const rt=performance.now()-r.noff-NET_DELAY;let x,y,s=S[0];
+  if(rt<=S[0].t){x=S[0].x;y=S[0].y}
+  else{let k=S.length-1;while(k>0&&S[k].t>rt)k--;s=S[k];const n=S[k+1];
+    if(n&&!n.j){const T=(n.t-s.t)/1000,u=(rt-s.t)/(n.t-s.t);
+      if(s.vx!==undefined&&n.vx!==undefined&&T<.4){   // curva di Hermite con le velocità: segue salti e dondoli
+        const u2=u*u,u3=u2*u,h1=2*u3-3*u2+1,h2=u3-2*u2+u,h3=-2*u3+3*u2,h4=u3-u2;
+        x=h1*s.x+h2*T*s.vx+h3*n.x+h4*T*n.vx;y=h1*s.y+h2*T*s.vy+h3*n.y+h4*T*n.vy}
+      else{x=s.x+(n.x-s.x)*u;y=s.y+(n.y-s.y)*u}}
+    else if(n&&n.j){x=s.x;y=s.y}
+    else{const e=Math.min(rt-s.t,220)/1000,vx=s.vx||0,vy=s.vy||0,air=MODES[s.c>>1]==='air';   // nessuna istantanea nuova: prevedo un poco
+      x=s.x+vx*e;y=s.y+vy*e-(air?.5*K.G*e*e:0)}}
+  netMode(r,s);
+  // piccolo ammorbidimento finale e niente salti dovuti a ritardi improvvisi
+  if(Math.hypot(x-r.x,y-r.y)>4){r.x=x;r.y=y}else{const k=Math.min(1,dt*30);r.x+=(x-r.x)*k;r.y+=(y-r.y)*k}
+  r.vx=(r.x-r.px)/Math.max(dt,1e-3);r.vy=(r.y-r.py)/Math.max(dt,1e-3)}
 function roomMsg(p){
   if(!NET||!p)return;
-  if(p.t==='s'){const r=byNid(p.i);if(!r)return;applyNetState(r,p);if(p.i===NET.host)NET.hostSeen=1;
-    if(p.b&&!NET.isHost){const bots=racers.filter(x=>x.bot);p.b.forEach((a,i)=>{const b=bots[i];if(!b)return;applyNetState(b,{x:a[0],y:a[1],c:a[2],ax:a[3],ay:a[4],d:a[5],l:a[6],p:a[7],f:a[8],tm:a[9],st:a[10],fc:a[12]});b.bt=a[11]})}}
+  if(p.t==='s'){const r=byNid(p.i);if(!r)return;applyNetState(r,p,p.tt);if(p.i===NET.host)NET.hostSeen=1;
+    if(p.b&&!NET.isHost){const bots=racers.filter(x=>x.bot);p.b.forEach((a,i)=>{const b=bots[i];if(!b)return;applyNetState(b,{x:a[0],y:a[1],vx:a[13],vy:a[14],c:a[2],ax:a[3],ay:a[4],d:a[5],l:a[6],p:a[7],f:a[8],tm:a[9],st:a[10],fc:a[12]},p.tt);b.bt=a[11]})}}
   else if(p.t==='e'){const o=byNid(p.o);if(!o)return;remoteItem(o,p)}
   else if(p.t==='say'){const o=byNid(p.o);if(o)say(o,p.txt,1.2)}
   else if(p.t==='bye'){const r=byNid(p.i);if(r){r.left=true;r.seen=-99;say(r,'👋',2)}}
