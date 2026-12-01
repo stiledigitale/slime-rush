@@ -675,7 +675,7 @@ function drawWorld(){
   const order=racers.filter(r=>!r.hide).sort((a,b)=>(a.me?1:0)-(b.me?1:0));
   for(const r of order){if(r.mode==='rope'&&!(r.dead>0||r.dead===true))drawRope(r.x,r.y,r.ax,r.ay,r.col,r.ropeT)}
   for(const r of order){const dead=r.me?r.dead>0:r.dead;if(dead)continue;if(r.me&&r.freeze>0&&Math.sin(perf*40)>.3)continue;
-    drawCube(r,r.x,r.y,r.rot,r.dir,r.col,r.me?1:.95);drawRacerFx(r)}
+    drawCube(r,r.x,r.y,r.rot,r.slideDn?-r.dir:r.dir,r.col,r.me?1:.95);drawRacerFx(r)}
   drawParts();drawEmotes();drawComics();
   // etichette
   ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center';ctx.font=`${13*DPR}px Nunito, sans-serif`;ctx.font=`900 ${13*DPR}px Nunito, sans-serif`;
@@ -697,9 +697,10 @@ function visUpdate(r,dt){
   r.sqv+=(-90*r.sq-6*r.sqv)*dt;r.sq+=r.sqv*dt;r.jig=(r.jig||0)*Math.exp(-dt*3.5);
   const run=r.mode==='ground'&&Math.abs(r.vx||0)>2;r.bob=state==='count'?Math.abs(Math.sin(perf*7+(r.ph||0)))*.14:run?Math.abs(Math.sin(perf*15+(r.ph||0)))*.07:0;
   if(r.me&&run){r.stepT=(r.stepT||0)-dt;if(r.stepT<=0){r.stepT=.17;sfx.pat();if(Math.random()<.3)parts.push({x:r.x-r.dir*.3,y:r.y-.4,vx:-r.dir*rnd(.5,1.5),vy:rnd(1,2),l:.4,s:.05,c:r.light,r:0})}}r.blink+=dt;r.ropeT+=dt;
+  r.slideDn=r.mode==='wall'&&(r.vy||0)<-.8;if(r.slideDn&&(r.face==='effort'||r.face==='normal'))r.face='wee';
   let target=0;
   if(r.mode==='ground'){if(r.me){const fn=r.fn||[0,1];target=Math.atan2(fn[1],fn[0])-Math.PI/2}else if(Math.abs(r.vx)>1)target=Math.max(-.6,Math.min(.6,Math.atan(r.vy/r.vx)))}
-  else if(r.mode==='wall'){const ws=r.ws||r.dir;target=ws>0?Math.PI/2:-Math.PI/2}
+  else if(r.mode==='wall'){const ws=r.ws||r.dir;target=ws>0?Math.PI/2:-Math.PI/2;if(r.slideDn)target+=ws*.18}
   else if(r.mode==='rope'){const ux=r.x-r.ax,uy=r.y-r.ay;target=Math.atan2(-uy,-ux)-Math.PI/2}
   else target=-Math.max(-.5,Math.min(.5,(r.vx||0)*.03))*(r.vy>0?1:-.5);
   if(r.wob)target+=Math.sin(r.wob)*.35;
