@@ -99,25 +99,34 @@ TH = {
 PROPS = {'beach': ['palm', 'shell'], 'lake': ['reed', 'lily', 'reed'], 'forest': ['mushroom', 'bush'], 'snow': ['pine', 'snowman', 'pine'], 'city': ['lamp', 'hydrant'], 'volcano': ['rock', 'vent'], 'moon': ['flag', 'antenna', 'flag'], 'sky': ['star', 'balloon']}
 OUT = []
 
-# ======================= SPIAGGIA: anello pulito come i primi due (sotto -> camino a destra -> passerella sopra -> discesa a sinistra) =======================
-t = Track('beach', 'Spiaggia Tropicale', 88, 28, TH['beach'], hazard='water')
+# ======================= SPIAGGIA: disegnata da Christian (soffitto chiuso, piani intermedi, fossa in fondo) =======================
+t = Track('beach', 'Spiaggia Tropicale', 88, 30, TH['beach'], hazard='water')
 dune = lambda x: 2 + hump(26, 4.5, 1.3)(x) + hump(57, 4, 1.0)(x)
-t.add(ground(-1, 89, dune))
-t.carve(R(37.5, 0, 42.5, 2.6)).hz(37.5, 42.5, 0, 1.45)                      # pozza d'acqua scavata nella sabbia (si salta)
-t.add(R(48, 2, 49.6, 3.5)).pad('s', 64, 66.6, 2)                            # cassa + turbo
-t.add(R(70, 4.3, 84, 15))                                                   # blocco del pontile: sotto c'e' il passaggio basso
-t.add(R(8, 13.4, 84, 15))                                                   # passerella di legno (piena, senza buchi)
-t.carve(R(44, 14.05, 51, 15.1)).hz(44, 51, 14.05, .8)                       # vasca d'acqua sulla passerella: serve la corda
-t.carve(R(20, 14.05, 23, 15.1)).hz(20, 23, 14.05, .8)                       # vasca piccola: si salta
-t.add(P((66, 15), (68.5, 16.6), (71.5, 16.6), (74, 15)))                    # dosso di sabbia
-t.add(R(31, 15, 32.6, 16.4)).pad('s', 56, 58.6, 15, -1)                     # cassa + turbo
-t.add(R(40, 22.6, 55, 29), R(12, 23, 24, 29), R(72, 23.5, 82, 29))          # scogliere in alto (appigli per la corda)
-t.lanes = [(0, 36, 2), (44, 69, 2), (9, 43, 15), (52, 65, 15)]
-t.line = [(10, 3), (20, 3.4), (26, 4.8), (32, 3.4), (36, 3.4), (40, 5.4), (44, 3.4), (48.8, 4.9), (54, 3.4), (57, 4.4), (62, 3.2), (70, 3), (86, 3),
-          (86, 14), (86, 17), (78, 16.5), (70, 17.6), (62, 16.5), (54, 16.5), (47.5, 17.8), (41, 16.5), (31.8, 17.4), (26, 16.5), (21.5, 17.2), (14, 16.5), (7, 16.5), (3.5, 15), (3.5, 3)]
-t.gate = [10, 2, 13.4]; t.shaft = [84, 88, 3, 15]
-t.rope(47.5, 19.3).sign(78, 3.6, ['PASSAGGIO', 'BASSO'], w=4.6).sign(86, 9, ['TOCCA E', 'RIMBALZA'], 'wall', w=3.6).arrow(3.5, 9, -1).arrow(86, 12, 1)
-t.boxes = [[16, 3.4], [52, 3.4], [76, 3.4], [60, 16.4], [36, 16.4], [12, 16.4]]
+t.add(ground(-1, 74.1, dune), ground(84.5, 89, lambda x: 2), R(74, -2, 84.6, .6))   # sabbia + fossa in fondo a destra
+t.carve(R(37.3, 0, 42.4, 2.6)).hz(37.3, 42.4, 0, 1.45)                              # pozza d'acqua
+t.add(R(48, 2, 49.4, 3.4), R(60.8, 2, 63.4, 4.7), R(69.4, 2, 71.5, 2.9)).pad('s', 63.8, 66.2, 2)
+t.add(R(0, 27.6, 88, 30))                                                           # soffitto
+t.add(R(12, 25, 23.7, 27.7), R(40, 22.7, 54.7, 27.7), R(72, 23.2, 81.7, 27.7))      # rocce dal soffitto
+t.add(R(12, 23, 23.6, 23.5), R(16, 18.6, 17.5, 23.1))                               # T sospesa
+t.add(R(27.8, 19.8, 34.7, 21.8))                                                    # blocco sospeso
+t.add(R(7.1, 13.6, 83.8, 15))                                                       # passerella
+t.add(R(7.1, 5.9, 9.4, 13.7), R(7.1, 5.9, 12.7, 7.6))                               # muro a L a sinistra
+t.add(R(9.2, 15, 10.6, 18.4))                                                       # paletto in fondo alla passerella
+t.add(R(60.1, 11.2, 61.6, 21.8))                                                    # palo che attraversa la passerella
+t.add(R(34.8, 12.1, 36.7, 13.7), R(77.4, 10.6, 79.3, 13.7))                         # blocchetti sotto la passerella
+t.carve(R(43.6, 14.05, 51.1, 15.1)).hz(43.6, 51.1, 14.05, .8)                       # vasca grande
+t.carve(R(19.6, 14.05, 23, 15.1)).hz(19.6, 23, 14.05, .8)                           # vasca piccola
+t.add(P((66, 15), (68.5, 16.6), (71.5, 16.6), (74, 15)), R(31, 15, 32.6, 16.4)).pad('s', 56, 58.6, 15, -1)
+t.add(R(19.6, 8, 44.5, 9.4), R(26.7, 9.4, 28.2, 10.9), R(31, 5.9, 32.6, 8.1))       # piattaforma di mezzo
+t.add(R(55.2, 7.3, 75, 9.4), R(64.7, 9.3, 66.3, 10.9), R(70, 9.3, 75, 11.6))         # piattaforma di destra
+t.add(R(65.4, 4.6, 83.8, 7.4), R(76.7, 2.7, 81.7, 4.7), R(81.7, 4.6, 83.8, 8.7), R(76.7, 7.3, 83.8, 8.7))
+t.lanes = [(0, 36, 2), (44, 60, 2), (21, 30, 9.4), (34, 43, 9.4), (11, 19, 15), (24, 30, 15), (35, 43, 15), (75, 83, 15)]
+t.line = [(10, 3), (20, 3.4), (26, 4.8), (32, 3.4), (36, 3.4), (40, 5.4), (44, 3.4), (48.7, 4.9), (54, 3.4), (57, 4.4), (60, 4), (62.1, 6), (64, 3.2), (70.5, 3.7), (74, 2.2),
+          (79, 1.6), (84, 1.8), (86, 3), (86, 14), (86, 17), (78, 16.5), (70, 17.6), (64, 17.5), (61, 23.2), (58, 17.5), (54, 16.5), (47.3, 17.8), (41, 16.5), (31.8, 17.4), (26, 16.5),
+          (21.3, 17.2), (14, 16.5), (10, 19.6), (7, 16.5), (3.5, 15), (3.5, 3)]
+t.gate = [10, 2, 5.8]; t.shaft = [84, 88, 3, 15]
+t.rope(47.3, 19.6).sign(86, 9, ['TOCCA E', 'RIMBALZA'], 'wall', w=3.6).arrow(3.5, 9, -1).arrow(86, 12, 1)
+t.boxes = [[16, 3.4], [52, 3.4], [56, 3.4], [76, 16.4], [36, 16.4], [13, 16.4]]
 OUT.append(t.build())
 
 # ======================= 4. LAGO: ninfee da saltare e grande collina in diagonale =======================
