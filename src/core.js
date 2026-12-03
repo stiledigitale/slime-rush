@@ -8,7 +8,7 @@ function build(T){
     segs.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],x0:Math.min(a[0],b[0])-1,x1:Math.max(a[0],b[0])+1,y0:Math.min(a[1],b[1])-1,y1:Math.max(a[1],b[1])+1})}
   const cl=T.line,cum=[0];for(let i=0;i<cl.length;i++){const a=cl[i],b=cl[(i+1)%cl.length];cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
   const isl=T.islands.map(P=>({P,x0:Math.min(...P.map(v=>v[0])),x1:Math.max(...P.map(v=>v[0])),y0:Math.min(...P.map(v=>v[1])),y1:Math.max(...P.map(v=>v[1]))}));
-  return {T,segs,cl,cum,L:cum[cl.length],isl};
+  return {T,segs,cl,cum,L:cum[cl.length],isl,G:K.G*(T.g||1)};
 }
 function closest(s,px,py){const dx=s.bx-s.ax,dy=s.by-s.ay;const t=clamp(((px-s.ax)*dx+(py-s.ay)*dy)/(dx*dx+dy*dy),0,1);return [s.ax+dx*t,s.ay+dy*t]}
 function inside(P,x,y){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
@@ -49,13 +49,14 @@ function findAnchor(tr,p){
 function newRacer(tr){const s=tr.T.start;
   return {x:s[0],y:s[1],vx:0,vy:0,dir:1,mode:'ground',fn:[0,1],ws:0,ax:0,ay:0,ropeL:0,coy:0,jbuf:0,bumpT:0,bumpDir:1,aCool:0,boostT:0,dead:0,freeze:0,
     safe:{x:s[0],y:s[1],dir:1},fin:false,time:0,deaths:0,lap:0,seg:0,s:0,prog:0}}
+function trackDir(tr,p){const a=pointAt(tr,p.s||0),b=pointAt(tr,(p.s||0)+3),dx=b[0]-a[0];return Math.abs(dx)>.6?(dx>0?1:-1):p.dir}
 function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<1.5;p.vy=p.wslide?Math.min(p.vy,0):p.vy*.5;p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
 function wallJump(p,emit){p.dir=-p.ws;p.vx=p.dir*K.WJX;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p)}
 function step(tr,p,inp,h,emit){
   const hold=inp.hold&&!p.fin;
   if(p.mode==='rope'){
     if(!hold){p.mode='air';if(Math.abs(p.vx)>1.5&&Math.sign(p.vx)!==p.dir){p.dir=-p.dir;emit('turn',p)}p.vy+=2.5;p.vx+=p.dir*1.5;p.aCool=.15;emit('release',p);return}
-    p.vy-=K.G*h;
+    p.vy-=tr.G*h;
     const dx=p.x-p.ax,dy=p.y-p.ay,L=Math.hypot(dx,dy)||1;let tx=-dy/L,ty=dx/L;if(tx*p.dir<0){tx=-tx;ty=-ty}
     if(dy<0){p.vx+=tx*7*h;p.vy+=ty*7*h}
     p.ropeL=Math.max(3,p.ropeL-2*h);
@@ -69,9 +70,9 @@ function step(tr,p,inp,h,emit){
     return;
   }
   if(p.mode==='wall'){
-    p.wallT+=h;if(p.vy<0)p.wslide=true;p.vy=Math.max(p.vy-K.G*(p.wslide?.7:1)*h,-10);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
+    p.wallT+=h;if(p.vy<0)p.wslide=true;p.vy=Math.max(p.vy-tr.G*(p.wslide?.7:1)*h,-10);p.vx=p.ws*3;p.x+=p.vx*h;p.y+=p.vy*h;
     const c=collide(tr,p);
-    if(c.floor&&p.vy<=0){p.mode='ground';p.fn=c.fn;p.dir=-p.ws;p.bumpDir=p.ws;p.bumpT=.28;emit('bump',p);return}
+    if(c.floor&&p.vy<=0){p.mode='ground';p.fn=c.fn;p.dir=trackDir(tr,p);p.bumpDir=p.ws;p.bumpT=.28;emit('bump',p);return}
     if(c.ceil&&p.vy>0)p.vy=0;
     if(c.wall!==p.ws){p.mode='air';if(p.vy>0){p.vy=Math.max(p.vy,5);p.vx=p.ws*K.RUN;p.dir=p.ws;emit('mantle',p)}else{p.dir=-p.ws;p.vx=p.dir*2}return}
     if(!p.wslide&&p.wallT>K.CLING){p.mode='air';p.dir=-p.ws;p.vx=p.dir*2.5;emit('slip',p)}
@@ -85,17 +86,17 @@ function step(tr,p,inp,h,emit){
     p.vx=tx*ns-fn[0]*1.5;p.vy=ty*ns-fn[1]*1.5;
     p.x+=p.vx*h;p.y+=p.vy*h;
     let c=collide(tr,p);
-    if(c.wall===p.dir){p.bumpDir=p.dir;p.bumpT=.28;p.dir=-p.dir;emit('bump',p)}
+    if(c.wall===p.dir){const fresh=p.bumpT<=0;p.bumpDir=p.dir;p.bumpT=.28;const td=trackDir(tr,p);if(td!==p.dir)p.dir=td;else p.vx=0;if(fresh)emit('bump',p)}
     if(c.floor)p.fn=c.fn;
     else{const oy=p.y;p.y-=.3;const c2=collide(tr,p);if(c2.floor)p.fn=c2.fn;else{p.y=oy;p.mode='air';p.coy=.1}}
   }else{
     const over=Math.sign(p.vx)===p.dir&&Math.abs(p.vx)>Math.abs(target);
     p.vx+=(target-p.vx)*Math.min(1,(over?(p.low?7:.9):3)*h);
-    p.vy=Math.max(-26,p.vy-K.G*h);
+    p.vy=Math.max(-26,p.vy-tr.G*h);
     const pvy=p.vy;p.x+=p.vx*h;p.y+=p.vy*h;
     const c=collide(tr,p);
     if(c.wall&&(c.wall===p.dir||Math.sign(p.vx)===c.wall)&&!c.floor){startWall(p,c.wall,emit);return}
-    if(c.wall&&c.wall===p.dir){p.bumpDir=p.dir;p.bumpT=.28;p.dir=-p.dir;p.vx=p.dir*2;emit('bump',p)}
+    if(c.wall&&c.wall===p.dir){const fresh=p.bumpT<=0;p.bumpDir=p.dir;p.bumpT=.28;const td=trackDir(tr,p);if(td!==p.dir){p.dir=td;p.vx=p.dir*2}else p.vx=0;if(fresh)emit('bump',p)}
     if(c.floor&&p.vy<=.01){p.mode='ground';p.fn=c.fn;emit('land',p,-pvy)}
   }
   if(p.mode==='ground')for(const pd of tr.T.pads){if(p.x>pd.x0&&p.x<pd.x1&&Math.abs(p.y-K.R-pd.y)<.3){
@@ -122,7 +123,7 @@ function update(tr,p,inp,dt,emit){
   p.holdT=inp.hold?(p.holdT||0)+dt:0;const airPress=inp.press&&p.mode==='air'&&p.coy<=0;
   if(inp.press&&!p.fin)p.jbuf=.12;
   if(p.jbuf>0&&p.mode==='wall')wallJump(p,emit);
-  if(p.jbuf>0&&p.bumpT>0&&p.mode==='ground'){
+  if(p.jbuf>0&&p.bumpT>0&&p.mode==='ground'&&trackDir(tr,p)!==p.bumpDir){
     const r=ray(tr,p.x,p.y,p.bumpDir,0,K.R+1.2);
     if(r&&Math.abs(r.nx)>.6){p.ws=p.bumpDir;wallJump(p,emit)}}
   if(p.jbuf>0&&(p.mode==='ground'||(p.mode==='air'&&p.coy>0))){
@@ -178,4 +179,7 @@ var TRACKS=[{
   pads:[{t:'b',x0:18.4,x1:20,y:2},{t:'s',x0:34,x1:36.6,y:5.8,d:1},{t:'s',x0:30,x1:32.6,y:10.5,d:-1},{t:'s',x0:14,x1:16.6,y:10.5,d:-1}],
   line:[[10,3],[22,3.5],[54,3.5],[61.5,4.5],[68,3],[83.75,3],[83.75,14],[83.75,17],[78,16.5],[68,16.5],[63,17.3],[56,16.5],[46,16.5],[40,16.5],[30,17],[22.5,18],[14,16.5],[7,16.5],[3.5,15],[3.5,3]]
 }];
+// schemi a tema generati da tools/gen_tracks.py (nel gioco arrivano da SR_GEN, inserito da build.py)
+var SR_GEN=typeof SR_GEN!=='undefined'?SR_GEN:(typeof require!=='undefined'?require('./tracks_gen.json'):{tracks:[],ui:[]});
+TRACKS.push(...SR_GEN.tracks);
 if(typeof module!=='undefined')module.exports={Core,TRACKS};

@@ -22,8 +22,18 @@ fonts += "</style>"
 head = rd('src', 'head.html').replace('<!--FONTS-->', fonts)
 sb = rd('vendor', 'supabase.js').replace('</script', '<\\/script')
 head = head.replace('<script id="core">', '<script>' + sb + '</script>\n<script id="core">', 1)
-paths = [{k: [json.load(open(P('src', 'paths', f'path_{ti}_{k}{s}.json'))) for s in (1, 2, 3)] for k in 'AMC'} for ti in (0, 1)]
-core = rd('src', 'core.js').replace("if(typeof module!=='undefined')module.exports={Core,TRACKS};\n", "")
+GEN = json.load(open(P('src', 'tracks_gen.json')))
+NTR = 2 + len(GEN['tracks'])
+def tpaths(ti):
+    out = {}
+    for k in 'AMC':
+        L = [json.load(open(P('src', 'paths', f'path_{ti}_{k}{s}.json'))) for s in (1, 2, 3) if os.path.exists(P('src', 'paths', f'path_{ti}_{k}{s}.json'))]
+        if not L and os.environ.get('SR_FAKE_PATHS'): L = [json.load(open(P('src', 'paths', f'path_0_{k}{s}.json'))) for s in (1, 2, 3)]
+        if not L: raise SystemExit(f'mancano i percorsi dei bot per lo schema {ti} stile {k}: node src/solve.js {ti} 1 3 250 0 A ...')
+        out[k] = L
+    return out
+paths = [tpaths(ti) for ti in range(NTR)]
+core = 'var SR_GEN=' + json.dumps(GEN, separators=(',', ':')) + ';\n' + rd('src', 'core.js').replace("if(typeof module!=='undefined')module.exports={Core,TRACKS};\n", "")
 ui = rd('src', 'ui.js')
 
 TARGETS = {

@@ -11,7 +11,29 @@
   },
   "playGames": {
     "appId": "",
-    "boards": { "lab": "", "fab": "" },
-    "achievements": ["", "", "", "", "", "", "", "", "", ""]
+    "boards": {
+      "lab": "",
+      "fab": "",
+      "beach": "",
+      "lake": "",
+      "forest": "",
+      "snow": "",
+      "city": "",
+      "volcano": "",
+      "moon": "",
+      "sky": ""
+    },
+    "achievements": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
   }
 }
