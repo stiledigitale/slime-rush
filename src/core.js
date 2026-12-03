@@ -3,18 +3,18 @@ var Core=(function(){
 const K={G:32,RUN:7.5,JUMP:11.5,CLING:.6,WJX:8.5,WJY:13,BOUNCE:20,R:.45,REACH:11.5,SPD:5,LAPS:3,VMAX:14};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function build(T){
-  const segs=[],polys=[[[0,0],[T.w,0],[T.w,T.h],[0,T.h]],...T.islands];
+  const segs=[],RINGS=I=>Array.isArray(I)?[I]:[I.o,...(I.h||[])],polys=[[[0,0],[T.w,0],[T.w,T.h],[0,T.h]],...T.islands.flatMap(RINGS)];
   for(const P of polys)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
     segs.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],x0:Math.min(a[0],b[0])-1,x1:Math.max(a[0],b[0])+1,y0:Math.min(a[1],b[1])-1,y1:Math.max(a[1],b[1])+1})}
   const cl=T.line,cum=[0];for(let i=0;i<cl.length;i++){const a=cl[i],b=cl[(i+1)%cl.length];cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
-  const isl=T.islands.map(P=>({P,x0:Math.min(...P.map(v=>v[0])),x1:Math.max(...P.map(v=>v[0])),y0:Math.min(...P.map(v=>v[1])),y1:Math.max(...P.map(v=>v[1]))}));
+  const isl=T.islands.map(I=>Array.isArray(I)?{P:I,H:[]}:{P:I.o,H:I.h||[]}).map(({P,H})=>({P,H,x0:Math.min(...P.map(v=>v[0])),x1:Math.max(...P.map(v=>v[0])),y0:Math.min(...P.map(v=>v[1])),y1:Math.max(...P.map(v=>v[1]))}));
   return {T,segs,cl,cum,L:cum[cl.length],isl,G:K.G*(T.g||1)};
 }
 function closest(s,px,py){const dx=s.bx-s.ax,dy=s.by-s.ay;const t=clamp(((px-s.ax)*dx+(py-s.ay)*dy)/(dx*dx+dy*dy),0,1);return [s.ax+dx*t,s.ay+dy*t]}
 function inside(P,x,y){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
 function unstick(tr,p){
   const T=tr.T;p.x=clamp(p.x,K.R,T.w-K.R);p.y=clamp(p.y,K.R,T.h-K.R);
-  for(const I of tr.isl){if(p.x<I.x0||p.x>I.x1||p.y<I.y0||p.y>I.y1||!inside(I.P,p.x,p.y))continue;
+  for(const I of tr.isl){if(p.x<I.x0||p.x>I.x1||p.y<I.y0||p.y>I.y1||!inside(I.P,p.x,p.y)||I.H.some(h=>inside(h,p.x,p.y)))continue;
     let best=1e9,bx=0,by=0;const P=I.P;
     for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],q=closest({ax:a[0],ay:a[1],bx:b[0],by:b[1]},p.x,p.y),d=Math.hypot(q[0]-p.x,q[1]-p.y);
       if(d<best&&q[0]>0&&q[0]<T.w&&q[1]>0&&q[1]<T.h){best=d;bx=q[0];by=q[1]}}
@@ -107,6 +107,7 @@ function progress(tr,p){
   for(let k=-2;k<=3;k++){const i=((p.seg+k)%n+n)%n,a=cl[i],b=cl[(i+1)%n];
     const s={ax:a[0],ay:a[1],bx:b[0],by:b[1]},q=closest(s,p.x,p.y),d=Math.hypot(p.x-q[0],p.y-q[1]);
     if(d<best){best=d;bi=i;bt=Math.hypot(q[0]-a[0],q[1]-a[1])}}
+  p.off=best>5.5&&!p.fin;if(p.off)return;   // troppo lontano dal tracciato (es. caduto sulla corsia sotto): il giro non avanza
   const ns=tr.cum[bi]+bt,L=tr.L;
   if(p.s>L*.7&&ns<L*.3){p.lap++;p.newLap=true}else if(p.s<L*.3&&ns>L*.7)p.lap--;
   p.seg=bi;p.s=ns;p.prog=p.lap*L+ns;
@@ -134,11 +135,12 @@ function update(tr,p,inp,dt,emit){
   const n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;
   for(let i=0;i<n;i++)step(tr,p,inp,h,emit);
   if(!p.fin&&hazard(tr,p)){p.dead=.8;p.deaths++;p.mode='air';emit('die',p);return}
-  if(p.mode==='ground'&&!tr.T.spikes.some(z=>p.x>z[0]-3&&p.x<z[1]+3&&Math.abs(p.y-z[3])<2.5)&&!tr.T.pads.some(pd=>pd.t==='b'&&p.x>pd.x0-1&&p.x<pd.x1+1))p.safe={x:p.x,y:p.y+.05,dir:p.dir};
+  if(p.mode==='ground'&&!p.off&&!tr.T.spikes.some(z=>p.x>z[0]-3&&p.x<z[1]+3&&Math.abs(p.y-z[3])<2.5)&&!tr.T.pads.some(pd=>pd.t==='b'&&p.x>pd.x0-1&&p.x<pd.x1+1))p.safe={x:p.x,y:p.y+.05,dir:p.dir};
   if(p.fin||p.stunT>0||(inp.hold&&p.mode==='rope')||!p.win)p.win={t:0,x0:p.x,x1:p.x,y0:p.y,y1:p.y};
   else{const w=p.win;w.t+=dt;w.x0=Math.min(w.x0,p.x);w.x1=Math.max(w.x1,p.x);w.y0=Math.min(w.y0,p.y);w.y1=Math.max(w.y1,p.y);
     if(w.t>2){if(w.x1-w.x0<1.3&&w.y1-w.y0<1.3){p.win=null;const q=pointAt(tr,p.s+2.5);p.safe={x:q[0],y:q[1],dir:q[2]};p.dead=.35;emit('die',p);return}p.win=null}}
   progress(tr,p);
+  if(p.off){p.offT=(p.offT||0)+dt;if(p.offT>1.6){p.offT=0;const q=pointAt(tr,p.s+1.5);p.safe={x:q[0],y:q[1]+.3,dir:q[2]};p.dead=.35;emit('die',p);return}}else p.offT=0;
   if(p.newLap){p.newLap=false;if(p.lap>=K.LAPS&&!p.fin){p.fin=true;emit('finish',p)}else if(!p.fin)emit('lap',p)}
 }
 return {K,build,update,progress,collide,newRacer,ray};
