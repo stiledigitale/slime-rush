@@ -1400,7 +1400,7 @@ const trOpen=i=>i<1||(save.trBuy||[]).includes(i)||totStars()>=(TR_REQ[i]||0);
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 function initSave(){
-  save.coins??=100;save.track??=0;if(!(save.track>=0&&save.track<TRACKS.length))save.track=0;save.bests??={};save.trBuy??=[];save.trAd??={};if(save.bests.fab&&!save.trBuy.includes(1))save.trBuy.push(1);if(!(save.track<1||save.trBuy.includes(save.track)||TRACKS.reduce((s,t,i)=>{const b=save.bests[t.id];return s+(b&&b.place?Math.max(0,4-b.place):0)},0)>=(TR_REQ[save.track]||0)))save.track=0;if(save.best&&!save.bests.lab){save.bests.lab=save.best}delete save.best;save.owned??=[0,1,2,3,4,5];save.outfit??=0;save.outs??=[0];save.stats??={};save.tro??=[];save.daily??={last:0,streak:0};
+  save.coins??=100;save.track??=0;if(!(save.track>=0&&save.track<TRACKS.length))save.track=0;save.bests??={};save.trBuy??=[];save.trAd??={};if(save.trAdV!==2){save.trAd={};save.trAdV=2}if(save.bests.fab&&!save.trBuy.includes(1))save.trBuy.push(1);if(!(save.track<1||save.trBuy.includes(save.track)||TRACKS.reduce((s,t,i)=>{const b=save.bests[t.id];return s+(b&&b.place?Math.max(0,4-b.place):0)},0)>=(TR_REQ[save.track]||0)))save.track=0;if(save.best&&!save.bests.lab){save.bests.lab=save.best}delete save.best;save.owned??=[0,1,2,3,4,5];save.outfit??=0;save.outs??=[0];save.stats??={};save.tro??=[];save.daily??={last:0,streak:0};
   if(!save.owned.includes(save.color))save.color=save.owned[0];
   const d=today();if(!save.mis||save.mis.day!==d){let s=d;const r=()=>(s=(s*16807)%2147483647)/2147483647;const ids=MISSIONS.map((m,i)=>i).sort(()=>r()-.5).slice(0,3);save.mis={day:d,ids,prog:{},got:[]}}
   persist()}
