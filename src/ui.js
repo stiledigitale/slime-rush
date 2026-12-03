@@ -1496,7 +1496,8 @@ function drawPanel(){
     car.addEventListener('scroll',()=>{clearTimeout(car._t);car._t=setTimeout(upd,60)});
     $('#carL').onclick=()=>{sfx.boop&&sfx.boop();go(curIdx()-1)};$('#carR').onclick=()=>{sfx.boop&&sfx.boop();go(curIdx()+1)};
     dots.forEach((d,k)=>d.onclick=()=>go(k));
-    requestAnimationFrame(()=>{go(cur,false);upd()});
+    const fit=()=>B.querySelectorAll('.tgo,.tbuy,.tad').forEach(bt=>{bt.style.fontSize='';let f=parseFloat(getComputedStyle(bt).fontSize),n=0;while(bt.scrollWidth>bt.clientWidth+1&&f>10&&n++<30){f-=1;bt.style.fontSize=f+'px'}});
+    requestAnimationFrame(()=>{go(cur,false);upd();fit()});
     B.querySelectorAll('.tbuy').forEach(bt=>bt.onclick=e=>{e.stopPropagation();const i=+bt.dataset.b;if(save.coins<TR_PRICE[i]){toast(U('NEED')+' <i class="drop"></i> '+TR_PRICE[i]);return}
       save.coins-=TR_PRICE[i];save.trBuy.push(i);persist();toast('🔓 '+U('TRK_'+TRACKS[i].id));sfx.pick&&sfx.pick();renderMenu();drawPanel();requestAnimationFrame(()=>go(i,false))});
     B.querySelectorAll('.tad').forEach(bt=>bt.onclick=async e=>{e.stopPropagation();const i=+bt.dataset.a;bt.disabled=true;const ok=await Portal.reward();if(!ok){bt.disabled=false;return}
