@@ -1,0 +1,10 @@
+{
+  "appId": "net.stiledigitale.jellyslimerush",
+  "appName": "Jelly Slime Rush",
+  "webDir": "www",
+  "android": { "backgroundColor": "#2a1f4a" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 3000, "launchAutoHide": false, "backgroundColor": "#5b3bd6", "showSpinner": false },
+    "StatusBar": { "overlaysWebView": true }
+  }
+}

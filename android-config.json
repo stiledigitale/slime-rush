@@ -1,0 +1,17 @@
+{
+  "_note": "ID di prova di Google finché non arrivano quelli veri. 'test': true mostra solo pubblicità di prova.",
+  "appId": "net.stiledigitale.jellyslimerush",
+  "appName": "Jelly Slime Rush",
+  "storeURL": "https://play.google.com/store/apps/details?id=net.stiledigitale.jellyslimerush",
+  "admob": {
+    "appId": "ca-app-pub-3940256099942544~3347511713",
+    "interstitial": "ca-app-pub-3940256099942544/1033173712",
+    "reward": "ca-app-pub-3940256099942544/5224354917",
+    "test": true
+  },
+  "playGames": {
+    "appId": "",
+    "boards": { "lab": "", "fab": "" },
+    "achievements": ["", "", "", "", "", "", "", "", "", ""]
+  }
+}

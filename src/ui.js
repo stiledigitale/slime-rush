@@ -770,7 +770,7 @@ const SB_URL='https://skqmwnoewpqflpfaiuzj.supabase.co',SB_KEY='sb_publishable_j
 const NETV=1,ROOM_MAX=8,QS=new URLSearchParams(location.search);
 const LOBBY_WAIT=(+QS.get('lbwait')||15)*1000;
 const myId=Math.random().toString(36).slice(2,10);
-function myName(){if(!save.nick){save.nick='Slime'+(1000+Math.floor(Math.random()*9000));persist()}return save.nick}
+function myName(){if(!save.nick){const pn=cleanName(Portal.playerName()||'');if(pn.length>=2){save.nick=pn;persist();return pn}save.nick='Slime'+(1000+Math.floor(Math.random()*9000));persist()}return save.nick}
 const cleanName=s=>String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,12)||'Slime';
 // --- trasporti ---
 const SupaT={client:null,
@@ -865,8 +865,9 @@ function privGo(){if(!lobby||!lobby.code||lobby.going)return;const real=lobbyRea
 const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:5},()=>CODE_AB[Math.floor(Math.random()*CODE_AB.length)]).join('');
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-const gameURL=()=>{if(PORTAL_NAME==='none')return /^https?:/.test(location.protocol)?location.origin+location.pathname:'';const r=document.referrer||'';return /^https:\/\/([a-z0-9-]+\.)*gamepix\.com\//.test(r)?r.split('?')[0].split('#')[0]:''};
+const gameURL=()=>{const pu=Portal.shareURL();if(pu)return pu;if(PORTAL_NAME==='none')return /^https?:/.test(location.protocol)?location.origin+location.pathname:'';const r=document.referrer||'';return /^https:\/\/([a-z0-9-]+\.)*gamepix\.com\//.test(r)?r.split('?')[0].split('#')[0]:''};
 async function shareText(text,url){
+  try{if(await Portal.share(text,url))return true}catch(e){}
   try{if(navigator.share){await navigator.share(url?{text,url}:{text});return true}}catch(e){if(e&&e.name==='AbortError')return true}
   try{await navigator.clipboard.writeText(url?text+' '+url:text);toast('📋 '+U('COPIED'));return true}catch(e){}
   return false}
@@ -1079,7 +1080,7 @@ const UI_NEW={
    DAYRANK:'Ranking de hoje',NEWREC:'Novo recorde!',BEST:'Recorde',NOREC:'Sem recorde',TRK_lab:'Laboratório Gelatina',TRK_fab:'Fábrica de Doces',
    TD_lab:'O clássico: suba o poço quicando e faça grandes balanços com a corda.',TD_fab:'Cheio de cruzamentos: por cima ou por baixo? Túnel baixo, atalhos e poço.',ON:'de'}};
 for(const l in UI_NEW){UI[l]=Object.assign(UI[l]||{},UI_NEW[l])}
-const UI_FR={"it": {"FRIENDS": "GIOCA CON GLI AMICI", "FR_D": "Gara privata: crea una stanza e manda il codice ai tuoi amici, oppure inserisci il codice che ti hanno mandato.", "CREATE": "CREA STANZA E INVITA", "JOIN": "ENTRA", "CODE": "Codice stanza", "ENTER_CODE": "Hai un codice?", "COPY": "📋 COPIA", "COPIED": "Copiato!", "INVITE": "📨 INVITA", "SHARE_G": "Condividi il gioco", "START_NOW": "VIA!", "WAIT_HOST": "Aspetta che il capo stanza premi VIA!", "WAIT_FR": "Aspetto gli amici…", "INV_TXT": "Sfidami a Jelly Slime Rush! Codice stanza: {c}", "SHARE_TXT": "Gioca con me a Jelly Slime Rush, corse di slime gommosi!", "BADCODE": "Codice non valido", "ROOMFULL": "Stanza piena o già partita"}, "en": {"FRIENDS": "PLAY WITH FRIENDS", "FR_D": "Private race: create a room and send the code to your friends, or enter the code they sent you.", "CREATE": "CREATE ROOM & INVITE", "JOIN": "JOIN", "CODE": "Room code", "ENTER_CODE": "Got a code?", "COPY": "📋 COPY", "COPIED": "Copied!", "INVITE": "📨 INVITE", "SHARE_G": "Share the game", "START_NOW": "GO!", "WAIT_HOST": "Wait for the host to press GO!", "WAIT_FR": "Waiting for friends…", "INV_TXT": "Race me in Jelly Slime Rush! Room code: {c}", "SHARE_TXT": "Play Jelly Slime Rush with me, squishy slime races!", "BADCODE": "Invalid code", "ROOMFULL": "Room full or already started"}, "es": {"FRIENDS": "JUGAR CON AMIGOS", "FR_D": "Carrera privada: crea una sala y envía el código a tus amigos, o escribe el código que te enviaron.", "CREATE": "CREAR SALA E INVITAR", "JOIN": "ENTRAR", "CODE": "Código de sala", "ENTER_CODE": "¿Tienes un código?", "COPY": "📋 COPIAR", "COPIED": "¡Copiado!", "INVITE": "📨 INVITAR", "SHARE_G": "Compartir el juego", "START_NOW": "¡YA!", "WAIT_HOST": "Espera a que el anfitrión pulse ¡YA!", "WAIT_FR": "Esperando a los amigos…", "INV_TXT": "¡Échame una carrera en Jelly Slime Rush! Código de sala: {c}", "SHARE_TXT": "¡Juega conmigo a Jelly Slime Rush, carreras de slimes blanditos!", "BADCODE": "Código no válido", "ROOMFULL": "Sala llena o ya empezada"}, "fr": {"FRIENDS": "JOUER ENTRE AMIS", "FR_D": "Course privée : crée un salon et envoie le code à tes amis, ou entre le code qu'ils t'ont envoyé.", "CREATE": "CRÉER ET INVITER", "JOIN": "ENTRER", "CODE": "Code du salon", "ENTER_CODE": "Tu as un code ?", "COPY": "📋 COPIER", "COPIED": "Copié !", "INVITE": "📨 INVITER", "SHARE_G": "Partager le jeu", "START_NOW": "PARTEZ !", "WAIT_HOST": "Attends que l'hôte appuie sur PARTEZ !", "WAIT_FR": "J'attends les amis…", "INV_TXT": "Défie-moi sur Jelly Slime Rush ! Code du salon : {c}", "SHARE_TXT": "Joue avec moi à Jelly Slime Rush, des courses de slimes tout mous !", "BADCODE": "Code invalide", "ROOMFULL": "Salon plein ou déjà lancé"}, "de": {"FRIENDS": "MIT FREUNDEN SPIELEN", "FR_D": "Privates Rennen: Erstelle einen Raum und schick den Code an deine Freunde, oder gib den Code ein, den du bekommen hast.", "CREATE": "RAUM ERSTELLEN & EINLADEN", "JOIN": "BEITRETEN", "CODE": "Raumcode", "ENTER_CODE": "Hast du einen Code?", "COPY": "📋 KOPIEREN", "COPIED": "Kopiert!", "INVITE": "📨 EINLADEN", "SHARE_G": "Spiel teilen", "START_NOW": "LOS!", "WAIT_HOST": "Warte, bis der Gastgeber LOS! drückt", "WAIT_FR": "Warte auf Freunde…", "INV_TXT": "Fahr gegen mich in Jelly Slime Rush! Raumcode: {c}", "SHARE_TXT": "Spiel mit mir Jelly Slime Rush, Rennen mit knautschigen Slimes!", "BADCODE": "Ungültiger Code", "ROOMFULL": "Raum voll oder schon gestartet"}, "pt": {"FRIENDS": "JOGAR COM AMIGOS", "FR_D": "Corrida privada: crie uma sala e mande o código para seus amigos, ou digite o código que você recebeu.", "CREATE": "CRIAR SALA E CONVIDAR", "JOIN": "ENTRAR", "CODE": "Código da sala", "ENTER_CODE": "Tem um código?", "COPY": "📋 COPIAR", "COPIED": "Copiado!", "INVITE": "📨 CONVIDAR", "SHARE_G": "Compartilhar o jogo", "START_NOW": "JÁ!", "WAIT_HOST": "Espere o anfitrião apertar JÁ!", "WAIT_FR": "Esperando os amigos…", "INV_TXT": "Corra comigo em Jelly Slime Rush! Código da sala: {c}", "SHARE_TXT": "Jogue Jelly Slime Rush comigo, corridas de slimes molinhos!", "BADCODE": "Código inválido", "ROOMFULL": "Sala cheia ou já começou"}};for(const l in UI_FR)Object.assign(UI[l],UI_FR[l]);
+const UI_FR={"it": {"FRIENDS": "GIOCA CON GLI AMICI", "FR_D": "Gara privata: crea una stanza e manda il codice ai tuoi amici, oppure inserisci il codice che ti hanno mandato.", "CREATE": "CREA STANZA E INVITA", "JOIN": "ENTRA", "CODE": "Codice stanza", "ENTER_CODE": "Hai un codice?", "COPY": "📋 COPIA", "COPIED": "Copiato!", "INVITE": "📨 INVITA", "SHARE_G": "Condividi il gioco", "START_NOW": "VIA!", "WAIT_HOST": "Aspetta che il capo stanza premi VIA!", "WAIT_FR": "Aspetto gli amici…", "INV_TXT": "Sfidami a Jelly Slime Rush! Codice stanza: {c}", "SHARE_TXT": "Gioca con me a Jelly Slime Rush, corse di slime gommosi!", "BADCODE": "Codice non valido", "ROOMFULL": "Stanza piena o già partita"}, "en": {"FRIENDS": "PLAY WITH FRIENDS", "FR_D": "Private race: create a room and send the code to your friends, or enter the code they sent you.", "CREATE": "CREATE ROOM & INVITE", "JOIN": "JOIN", "CODE": "Room code", "ENTER_CODE": "Got a code?", "COPY": "📋 COPY", "COPIED": "Copied!", "INVITE": "📨 INVITE", "SHARE_G": "Share the game", "START_NOW": "GO!", "WAIT_HOST": "Wait for the host to press GO!", "WAIT_FR": "Waiting for friends…", "INV_TXT": "Race me in Jelly Slime Rush! Room code: {c}", "SHARE_TXT": "Play Jelly Slime Rush with me, squishy slime races!", "BADCODE": "Invalid code", "ROOMFULL": "Room full or already started"}, "es": {"FRIENDS": "JUGAR CON AMIGOS", "FR_D": "Carrera privada: crea una sala y envía el código a tus amigos, o escribe el código que te enviaron.", "CREATE": "CREAR SALA E INVITAR", "JOIN": "ENTRAR", "CODE": "Código de sala", "ENTER_CODE": "¿Tienes un código?", "COPY": "📋 COPIAR", "COPIED": "¡Copiado!", "INVITE": "📨 INVITAR", "SHARE_G": "Compartir el juego", "START_NOW": "¡YA!", "WAIT_HOST": "Espera a que el anfitrión pulse ¡YA!", "WAIT_FR": "Esperando a los amigos…", "INV_TXT": "¡Échame una carrera en Jelly Slime Rush! Código de sala: {c}", "SHARE_TXT": "¡Juega conmigo a Jelly Slime Rush, carreras de slimes blanditos!", "BADCODE": "Código no válido", "ROOMFULL": "Sala llena o ya empezada"}, "fr": {"FRIENDS": "JOUER ENTRE AMIS", "FR_D": "Course privée : crée un salon et envoie le code à tes amis, ou entre le code qu'ils t'ont envoyé.", "CREATE": "CRÉER ET INVITER", "JOIN": "ENTRER", "CODE": "Code du salon", "ENTER_CODE": "Tu as un code ?", "COPY": "📋 COPIER", "COPIED": "Copié !", "INVITE": "📨 INVITER", "SHARE_G": "Partager le jeu", "START_NOW": "PARTEZ !", "WAIT_HOST": "Attends que l'hôte appuie sur PARTEZ !", "WAIT_FR": "J'attends les amis…", "INV_TXT": "Défie-moi sur Jelly Slime Rush ! Code du salon : {c}", "SHARE_TXT": "Joue avec moi à Jelly Slime Rush, des courses de slimes tout mous !", "BADCODE": "Code invalide", "ROOMFULL": "Salon plein ou déjà lancé"}, "de": {"FRIENDS": "MIT FREUNDEN SPIELEN", "FR_D": "Privates Rennen: Erstelle einen Raum und schick den Code an deine Freunde, oder gib den Code ein, den du bekommen hast.", "CREATE": "RAUM ERSTELLEN & EINLADEN", "JOIN": "BEITRETEN", "CODE": "Raumcode", "ENTER_CODE": "Hast du einen Code?", "COPY": "📋 KOPIEREN", "COPIED": "Kopiert!", "INVITE": "📨 EINLADEN", "SHARE_G": "Spiel teilen", "START_NOW": "LOS!", "WAIT_HOST": "Warte, bis der Gastgeber LOS! drückt", "WAIT_FR": "Warte auf Freunde…", "INV_TXT": "Fahr gegen mich in Jelly Slime Rush! Raumcode: {c}", "SHARE_TXT": "Spiel mit mir Jelly Slime Rush, Rennen mit knautschigen Slimes!", "BADCODE": "Ungültiger Code", "ROOMFULL": "Raum voll oder schon gestartet"}, "pt": {"FRIENDS": "JOGAR COM AMIGOS", "FR_D": "Corrida privada: crie uma sala e mande o código para seus amigos, ou digite o código que você recebeu.", "CREATE": "CRIAR SALA E CONVIDAR", "JOIN": "ENTRAR", "CODE": "Código da sala", "ENTER_CODE": "Tem um código?", "COPY": "📋 COPIAR", "COPIED": "Copiado!", "INVITE": "📨 CONVIDAR", "SHARE_G": "Compartilhar o jogo", "START_NOW": "JÁ!", "WAIT_HOST": "Espere o anfitrião apertar JÁ!", "WAIT_FR": "Esperando os amigos…", "INV_TXT": "Corra comigo em Jelly Slime Rush! Código da sala: {c}", "SHARE_TXT": "Jogue Jelly Slime Rush comigo, corridas de slimes molinhos!", "BADCODE": "Código inválido", "ROOMFULL": "Sala cheia ou já começou"}};for(const l in UI_FR)Object.assign(UI[l],UI_FR[l]);const UI_PG={"it": {"PG_BOARDS": "Google Play Games", "PG_ACH": "Obiettivi"}, "en": {"PG_BOARDS": "Google Play Games", "PG_ACH": "Achievements"}, "es": {"PG_BOARDS": "Google Play Juegos", "PG_ACH": "Logros"}, "fr": {"PG_BOARDS": "Google Play Jeux", "PG_ACH": "Succès"}, "de": {"PG_BOARDS": "Google Play Spiele", "PG_ACH": "Erfolge"}, "pt": {"PG_BOARDS": "Google Play Games", "PG_ACH": "Conquistas"}};for(const l in UI_PG)Object.assign(UI[l],UI_PG[l]);
 
 // missioni e trofei: [es, fr, de, pt] nello stesso ordine
 const MIS_X=[['Termina 2 carreras','Termine 2 courses','Beende 2 Rennen','Termine 2 corridas'],['Sube al podio','Monte sur le podium','Komm aufs Podest','Suba ao pódio'],
@@ -1246,28 +1247,18 @@ const Tx=s=>LANG==='it'?s:LANG==='en'?(EN[s]??s):((PH[LANG]&&PH[LANG][s])??EN[s]
 const pickT=a=>Tx(a[Math.floor(Math.random()*a.length)]);
 
 /* ===================== ADATTATORE PORTALE ===================== */
-const PORTAL_NAME=(window.SR_PORTAL||(new URLSearchParams(location.search).get('portal'))||'none').toLowerCase();
 let sysPaused=false,adBusy=false,lastAd=0,racesDone=0;
-function sysPause(on){sysPaused=on;if(AC){if(on)AC.suspend().catch(()=>{});else if(!paused||true)AC.resume().catch(()=>{})}inp.hold=false;last=performance.now()}
-const PortalNone={name:'none',async init(){},loading(p){},async loaded(){},gameStart(){},gameStop(){},happy(){},async interstitial(){},canReward(){return false},async reward(){return false}};
-const PortalGP={name:'gamepix',
-  async init(){const G=window.GamePix;if(!G)return;
-    // GamePix chiama queste funzioni durante le pubblicità
-    G.soundOff=()=>{if(AC)AC.suspend().catch(()=>{})};G.soundOn=()=>{if(AC&&!sysPaused)AC.resume().catch(()=>{})};
-    G.pause=()=>sysPause(true);G.resume=()=>sysPause(false);
-    try{G.events.on('pause',()=>sysPause(true));G.events.on('resume',()=>sysPause(false));G.events.on('soundOff',()=>{if(AC)AC.suspend().catch(()=>{})});G.events.on('soundOn',()=>{if(AC&&!sysPaused)AC.resume().catch(()=>{})})}catch(e){}},
-  loading(p){try{window.GamePix.lifecycle.loading(Math.round(p))}catch(e){}},
-  async loaded(){try{await window.GamePix.lifecycle.loaded()}catch(e){}},
-  gameStart(){try{window.GamePix.lifecycle.gameStart()}catch(e){}},
-  gameStop(){try{window.GamePix.gameStop?window.GamePix.gameStop():window.GamePix.lifecycle.gameStop()}catch(e){}},
-  happy(){try{window.GamePix.happyMoment&&window.GamePix.happyMoment('win')}catch(e){}},
-  async interstitial(){const G=window.GamePix;if(!G||!G.ads)return;await adSession(()=>G.ads.interstitial())},
-  canReward(){return !!(window.GamePix&&window.GamePix.ads)},
-  async reward(){const G=window.GamePix;if(!G||!G.ads)return false;let ok=false;await adSession(async()=>{const r=await G.ads.reward();ok=!!(r&&r.success)});return ok}};
+function sysPause(on){sysPaused=on;if(AC){if(on)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})}inp.hold=false;last=performance.now()}
 async function adSession(fn){if(adBusy)return;adBusy=true;sysPause(true);
   try{await Promise.race([Promise.resolve().then(fn),new Promise(r=>setTimeout(r,60000))])}catch(e){}
   adBusy=false;sysPause(false)}
-const Portal=PORTAL_NAME==='gamepix'?PortalGP:PortalNone;
+// cosa sa fare ogni versione (sito, GamePix, Android): il gioco chiama sempre Portal.xxx e ogni versione risponde a modo suo
+const PortalBase={name:'none',async init(){},loading(p){},async loaded(){},gameStart(){},gameStop(){},happy(){},async interstitial(){},canReward(){return false},async reward(){return false},
+  score(track,ms){},trophy(i){},hasBoards(){return false},showBoards(track){},showTrophies(){},playerName(){return ''},back(){return false},
+  async share(text,url){return false},shareURL(){return ''}};
+/*PORTAL*/
+const Portal=Object.assign({},PortalBase,typeof PortalImpl!=='undefined'?PortalImpl:{});
+const PORTAL_NAME=Portal.name;
 document.addEventListener('visibilitychange',()=>{if(adBusy)return;sysPause(document.hidden)});
 
 /* ===================== PROGRESSI ===================== */
@@ -1302,7 +1293,8 @@ let run={};
 function stat(k,n=1){if(!player||state!=='race')return;run[k]=(run[k]||0)+n}
 function commitRun(){
   const st=save.stats,mp=save.mis.prog;for(const k in run){st[k]=(st[k]||0)+run[k];mp[k]=(mp[k]||0)+run[k]}
-  st.chars=save.owned.length-6;st.outfits=save.outs.length-1;persist();updBadge()}
+  st.chars=save.owned.length-6;st.outfits=save.outs.length-1;persist();updBadge();syncTrophies()}
+function syncTrophies(){save.trSent??=[];TROPHIES.forEach((t,i)=>{if(!save.trSent.includes(i)&&(save.stats[t[0]]||0)>=t[1]){save.trSent.push(i);try{Portal.trophy(i)}catch(e){}}});persist()}
 function addCoins(n,src){save.coins+=n;persist();const c=$('#coins');if(c){c.textContent=save.coins;const b=$('#coinsBox');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}sfx.pick&&sfx.pick();if(src)toast(`${U('GOT')} <i class="drop"></i> ${n}`)}
 function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
 function canDaily(){return save.daily.last!==today()}
@@ -1331,7 +1323,7 @@ $('#mSnd').addEventListener('click',()=>{ac();setAudioMode((audioMode+1)%3);rend
 $('#mOpt').addEventListener('click',()=>openPanel('opts'));
 $('#bFriends').addEventListener('click',()=>{ac();openPanel('friends')});$('#mShare').addEventListener('click',()=>shareGame());
 function shareGame(){shareText(U('SHARE_TXT'),gameURL())}
-function shareInvite(){if(!lobby||!lobby.code)return;const u=gameURL();shareText(U('INV_TXT').replace('{c}',lobby.code),u?u+'?room='+lobby.code:'')}
+function shareInvite(){if(!lobby||!lobby.code)return;const u=gameURL();shareText(U('INV_TXT').replace('{c}',lobby.code),u?(PORTAL_NAME==='none'?u+'?room='+lobby.code:u):'')}
 $('#lbCopy').addEventListener('click',async()=>{if(!lobby||!lobby.code)return;try{await navigator.clipboard.writeText(lobby.code);toast('📋 '+U('COPIED'))}catch(e){toast(lobby.code)}});
 $('#lbInv').addEventListener('click',shareInvite);$('#lbGo').addEventListener('click',()=>{ac();privGo()});$('#bTrack').addEventListener('click',()=>{ac();openPanel('tracks')});
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>openPanel(t.dataset.p)));
@@ -1340,6 +1332,12 @@ $('#bPlay').addEventListener('click',()=>{ac();start()});
 $('#bOnline').addEventListener('click',async()=>{ac();if(racesDone>0&&Date.now()-lastAd>120000){lastAd=Date.now();await Portal.interstitial()}openOnline()});
 $('#lbCancel').addEventListener('click',closeLobby);{const ni=$('#lbNick');ni.onchange=ni.onblur=lobbyNick;ni.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')ni.blur()}}
 let panelKind=null;
+function handleBack(){
+  if(!$('#panel').classList.contains('hide')){closePanel();return true}
+  if(lobby){closeLobby();return true}
+  if(state==='race'||state==='count'){if(ONL||NET){toMenu();return true}if(!paused)togglePause();else{paused=false;$('#pauseOv').classList.add('hide');toMenu()}return true}
+  if(state==='result'){$('#res').classList.add('hide');toMenu();return true}
+  return false}
 function closePanel(){$('#panel').classList.add('hide');panelKind=null;renderMenu()}
 function openPanel(k){panelKind=k;$('#panel').classList.remove('hide');drawPanel()}
 const dropI='<i class="drop"></i>';
@@ -1371,8 +1369,9 @@ function drawPanel(){
     B.querySelectorAll('.trk').forEach(c=>c.onclick=()=>{const i=+c.dataset.i;if(i!==save.track){save.track=i;lbView.track=TRACKS[i].id;persist();loadTrack(i);setupDemo();sfx.boop&&sfx.boop()}closePanel()})}
   else if(k==='ranks'){$('#pTitle').textContent=U('RANKS');const L=lbView;
     const ch=(id,opts,cur)=>`<div class="chips sm" id="${id}">${opts.map(([v,n])=>`<button class="chip${String(cur)===String(v)?' sel':''}" data-v="${v}">${n}</button>`).join('')}</div>`;
-    B.innerHTML=ch('lbT',TRACKS.map(t=>[t.id,U('TRK_'+t.id)]),L.track)+ch('lbP',[['day',U('P_DAY')],['week',U('P_WEEK')],['all',U('P_ALL')]],L.period)+ch('lbM',[['all',U('M_ALL')],['solo','🤖 '+U('M_SOLO')],['online','🌐 '+U('M_ONLINE')]],L.mode)+'<div id="lbBody" class="lbbody"></div>';
+    B.innerHTML=(Portal.hasBoards()?`<div class="plat"><button class="sbtn gold" id="pbB">🎮 ${U('PG_BOARDS')}</button><button class="sbtn" id="pbT">🏆 ${U('PG_ACH')}</button></div>`:'')+ch('lbT',TRACKS.map(t=>[t.id,U('TRK_'+t.id)]),L.track)+ch('lbP',[['day',U('P_DAY')],['week',U('P_WEEK')],['all',U('P_ALL')]],L.period)+ch('lbM',[['all',U('M_ALL')],['solo','🤖 '+U('M_SOLO')],['online','🌐 '+U('M_ONLINE')]],L.mode)+'<div id="lbBody" class="lbbody"></div>';
     const on=(id,key)=>$('#'+id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;L[key]=b.dataset.v;drawPanel()};on('lbT','track');on('lbP','period');on('lbM','mode');
+    if($('#pbB')){$('#pbB').onclick=()=>Portal.showBoards(L.track);$('#pbT').onclick=()=>Portal.showTrophies()}
     lbLoad()}
   else if(k==='friends'){$('#pTitle').textContent='👫 '+U('FRIENDS');
     B.innerHTML=`<p class="frd">${U('FR_D')}</p><button class="big" id="frNew" style="width:100%">${U('CREATE')}</button>
@@ -1457,13 +1456,13 @@ function showResult(){
    <div class="lbres" id="lbRes"></div><div class="earn"><i class="drop" style="transform:rotate(180deg)"></i><span>+<b id="earnN">${resCoins}</b><small>${U('PLACE')} ${base}${nf?' · '+U('NOFALL')+' +'+nf:''}${hits?' · '+U('HITS')+' +'+hits:''}</small></span></div>
    <div class="row">${Portal.canReward()?`<button class="big alt" id="bDouble">📺 ${U('DOUBLE')}</button>`:''}<button class="big" id="bAgain">${ONL?U('ONLINEAGAIN'):U('AGAIN')}</button><button class="big alt" id="bMenu">MENU</button></div>`;
   $('#res').classList.remove('hide');$('#hud').classList.add('hide');
-  if(player.fin&&player.time>=30)lbSubmit(tid,ONL?'online':'solo',player.time,pl,N);
+  if(player.fin&&player.time>=30){lbSubmit(tid,ONL?'online':'solo',player.time,pl,N);try{Portal.score(tid,Math.round(player.time*1000))}catch(e){}}
   $('#bAgain').onclick=()=>{ac();if(ONL){const pc=lastPriv;leaveRoom();$('#res').classList.add('hide');state='menu';setupDemo();$('#menu').classList.remove('hide');openOnline(pc)}else start()};$('#bMenu').onclick=toMenu;
   const bd=$('#bDouble');if(bd)bd.onclick=async()=>{if(resDoubled)return;bd.disabled=true;const ok=await Portal.reward();if(ok){resDoubled=true;save.coins+=resCoins;persist();$('#earnN').textContent=resCoins*2;toast(`${U('GOT')} <i class="drop"></i> ${resCoins}`);bd.remove()}else bd.disabled=false};
 }
 
 /*ENDMENU*/
-if(QS.get('dbg'))window.__R=()=>racers;if(QS.get('dbg'))window.__big=(i,o,S,face)=>{const c=document.createElement('canvas');c.width=c.height=S;const keep=ctx;ctx=c.getContext('2d');ctx.setTransform(S*.47,0,0,-S*.47,S/2,S*.58);drawCube({sq:0,blink:1,look:.3,face:face||'happy',skin:SKINS[i],outfit:OUTFITS[o]},0,0,0,1,SKINS[i].c);ctx=keep;return c.toDataURL()};if(QS.get('dbg'))window.__dbg={get save(){return save},get player(){return player},get state(){return state},get TRI(){return TRI},showResult,finishMe(t){player.fin=true;player.time=t;player.place=1;racers.forEach(r=>{if(!r.me){r.fin=true;r.time=t+5}});showResult()}};
+if(QS.get('dbg'))window.__R=()=>racers;if(QS.get('dbg'))window.__give=(k)=>{giveItem(player,k)};if(QS.get('dbg'))window.__use=()=>useItem(player);if(QS.get('dbg'))window.__big=(i,o,S,face)=>{const c=document.createElement('canvas');c.width=c.height=S;const keep=ctx;ctx=c.getContext('2d');ctx.setTransform(S*.47,0,0,-S*.47,S/2,S*.58);drawCube({sq:0,blink:1,look:.3,face:face||'happy',skin:SKINS[i],outfit:OUTFITS[o]},0,0,0,1,SKINS[i].c);ctx=keep;return c.toDataURL()};if(QS.get('dbg'))window.__dbg={get save(){return save},get player(){return player},get state(){return state},get TRI(){return TRI},showResult,finishMe(t){player.fin=true;player.time=t;player.place=1;racers.forEach(r=>{if(!r.me){r.fin=true;r.time=t+5}});showResult()}};
 window.__slime=()=>player&&{x:player.x,y:player.y,mode:player.mode,lap:player.lap,prog:player.prog};
 initSave();applyIP();loadTrack(save.track);lbView.track=TRACKS[save.track].id;
 (async function boot(){

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jelly Slime Rush</string>
+    <string name="title_activity_main">Jelly Slime Rush</string>
+    <string name="package_name">net.stiledigitale.jellyslimerush</string>
+    <string name="custom_url_scheme">net.stiledigitale.jellyslimerush</string>
+</resources>

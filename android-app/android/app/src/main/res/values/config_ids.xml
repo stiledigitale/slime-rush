@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generato da prepare.py da android-config.json: non modificare a mano -->
+<resources>
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="game_services_project_id" translatable="false"></string>
+</resources>

@@ -1,0 +1,1 @@
+const PortalImpl={name:'none'};
