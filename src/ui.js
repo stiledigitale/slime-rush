@@ -183,6 +183,11 @@ function drawPads(){for(const p of T.pads){const w=p.x1-p.x0;
   else{ctx.save();ctx.beginPath();ctx.rect(p.x0,p.y-.02,w,.2);ctx.clip();ctx.fillStyle='#0b6f9c';ctx.fillRect(p.x0,p.y-.02,w,.2);
     ctx.fillStyle='#7ff6ff';const k=(perf*2.5)%1;for(let x=-1;x<w+1;x+=.6){const xx=p.d>0?p.x0+x+k*.6:p.x1-x-k*.6;ctx.beginPath();ctx.moveTo(xx,p.y);ctx.lineTo(xx+.25*p.d,p.y+.09);ctx.lineTo(xx,p.y+.18);ctx.lineTo(xx-.12*p.d,p.y+.18);ctx.lineTo(xx+.13*p.d,p.y+.09);ctx.lineTo(xx-.12*p.d,p.y);ctx.fill()}
     ctx.restore();ctx.fillStyle='rgba(127,246,255,.25)';ctx.fillRect(p.x0,p.y+.18,w,.5)}}}
+function drawPortals(){for(const o of (T.ow||[])){const x=o[0],y0=o[1],y1=o[2],d=o[3],h=y1-y0,t=perf;
+  const g=ctx.createLinearGradient(x-.9*d,0,x,0);g.addColorStop(0,'rgba(120,240,255,0)');g.addColorStop(1,'rgba(120,240,255,.55)');ctx.fillStyle=g;ctx.fillRect(Math.min(x,x-.9*d),y0,.9,h);
+  ctx.fillStyle='#7ff6ff';ctx.fillRect(x-.06,y0,.12,h);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x-.02,y0,.04,h);
+  ctx.strokeStyle='#ffd23f';ctx.lineWidth=.14;ctx.lineCap='round';ctx.lineJoin='round';
+  for(let k=0;k<3;k++){const yy=y0+h*(k+.5)/3,xx=x-d*(.75-((t*1.6+k*.33)%1)*.6);ctx.beginPath();ctx.moveTo(xx-.22*d,yy+.28);ctx.lineTo(xx+.08*d,yy);ctx.lineTo(xx-.22*d,yy-.28);ctx.stroke()}}}
 function drawGate(){const x=T.gate?T.gate[0]:TR.cl[0][0],y0=T.gate?T.gate[1]:2,y1=T.gate?T.gate[2]:10,n=Math.round((y1-y0)/.45);
   for(let i=0;i<n;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#2a1840':'#fff';ctx.fillRect(x-.45+j*.45,y0+i*(y1-y0)/n,.45,(y1-y0)/n)}
   ctx.fillStyle='rgba(42,31,74,.9)';rr(x-1.7,7.4,1.15,1.3,.25);ctx.fill();ctx.strokeStyle='#8bffd9';ctx.lineWidth=.08;ctx.stroke();
@@ -753,7 +758,7 @@ function drawWorld(){
   ctx.globalAlpha=1;ctx.strokeStyle=C.edge;ctx.lineWidth=.24;ctx.stroke(allRock);ctx.stroke(bounds);
   ctx.fillStyle=rockPat;ctx.fill(allRock,'nonzero');ctx.fill(frame,'evenodd');
   ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=.05;
-  drawSpikes();drawPads();drawGate();drawSceneFront();drawItems();
+  drawSpikes();drawPads();drawPortals();drawGate();drawSceneFront();drawItems();
   // slime
   for(const r of racers)if(!r.hide)drawTrail(r);
   const order=racers.filter(r=>!r.hide).sort((a,b)=>(a.me?1:0)-(b.me?1:0));
@@ -854,7 +859,7 @@ function trackPreview(i){const key='pv'+i;if(THUMBS[key])return THUMBS[key];
     if(C.bg&&BGT)drawThemeBg();else{drawSky(SKY1,C.far,.55,-2);drawSky(SKY2,C.mid,.3,-3)}
     if(C.panel){ctx.strokeStyle=C.panel;ctx.lineWidth=.08;ctx.stroke(panels)}for(const d of DECOR)drawDecor(d);ctx.restore();
     ctx.lineJoin='round';ctx.strokeStyle=C.glow;ctx.lineWidth=.75;ctx.stroke(allRock);ctx.strokeStyle=C.edge;ctx.lineWidth=.24;ctx.stroke(allRock);
-    ctx.fillStyle=rockPat;ctx.fill(allRock,'nonzero');ctx.fill(frame,'evenodd');drawSpikes();drawPads();drawItems();
+    ctx.fillStyle=rockPat;ctx.fill(allRock,'nonzero');ctx.fill(frame,'evenodd');drawSpikes();drawPads();drawPortals();drawItems();
     // tre slime in corsa
     [[0,3],[1,1],[2,12]].forEach(([n,si],j)=>{const ss=sp+3-j*2.2;let kk=0;while(kk<TR.cl.length-1&&TR.cum[kk+1]<ss)kk++;const A=TR.cl[kk],Bp=TR.cl[(kk+1)%TR.cl.length],uu=(ss-TR.cum[kk])/((TR.cum[kk+1]-TR.cum[kk])||1);
       const v=newVis(si);v.face=j?'happy':'wee';drawCube(v,A[0]+(Bp[0]-A[0])*uu,A[1]+(Bp[1]-A[1])*uu+(j===1?.6:0),j===1?-.25:0,1,v.col,1)});

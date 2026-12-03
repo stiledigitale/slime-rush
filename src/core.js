@@ -6,6 +6,7 @@ function build(T){
   const segs=[],RINGS=I=>Array.isArray(I)?[I]:[I.o,...(I.h||[])],polys=[[[0,0],[T.w,0],[T.w,T.h],[0,T.h]],...T.islands.flatMap(RINGS)];
   for(const P of polys)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
     segs.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],x0:Math.min(a[0],b[0])-1,x1:Math.max(a[0],b[0])+1,y0:Math.min(a[1],b[1])-1,y1:Math.max(a[1],b[1])+1})}
+  for(const o of (T.ow||[]))segs.push({ax:o[0],ay:o[1],bx:o[0],by:o[2],ow:o[3],x0:o[0]-1,x1:o[0]+1,y0:o[1]-1,y1:o[2]+1});   // portale a senso unico: muro solo per chi sta dal lato o[3]
   const cl=T.line,cum=[0];for(let i=0;i<cl.length;i++){const a=cl[i],b=cl[(i+1)%cl.length];cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
   const isl=T.islands.map(I=>Array.isArray(I)?{P:I,H:[]}:{P:I.o,H:I.h||[]}).map(({P,H})=>({P,H,x0:Math.min(...P.map(v=>v[0])),x1:Math.max(...P.map(v=>v[0])),y0:Math.min(...P.map(v=>v[1])),y1:Math.max(...P.map(v=>v[1]))}));
   return {T,segs,cl,cum,L:cum[cl.length],isl,G:K.G*(T.g||1)};
@@ -27,6 +28,7 @@ function collide(tr,p){
   const c={floor:false,wall:0,ceil:false,fn:null};const R=K.R;
   for(let it=0;it<2;it++)for(const s of tr.segs){
     if(p.x<s.x0||p.x>s.x1||p.y<s.y0||p.y>s.y1)continue;
+    if(s.ow&&(p.x-s.ax)*s.ow<0)continue;
     const q=closest(s,p.x,p.y),dx=p.x-q[0],dy=p.y-q[1],d=Math.hypot(dx,dy);
     if(d>=R+.04||d<1e-7)continue;const nx=dx/d,ny=dy/d;
     if(d<R){p.x+=nx*(R-d);p.y+=ny*(R-d);const vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=vn*nx;p.vy-=vn*ny}}
@@ -36,7 +38,7 @@ function collide(tr,p){
 }
 function ray(tr,ox,oy,dx,dy,max){
   let best=max,hit=null;
-  for(const s of tr.segs){const ex=s.bx-s.ax,ey=s.by-s.ay,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
+  for(const s of tr.segs){if(s.ow)continue;const ex=s.bx-s.ax,ey=s.by-s.ay,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
     const t=((s.ax-ox)*ey-(s.ay-oy)*ex)/den,u=((s.ax-ox)*dy-(s.ay-oy)*dx)/den;
     if(t>.05&&t<best&&u>=0&&u<=1){best=t;let nx=-ey,ny=ex;const l=Math.hypot(nx,ny);nx/=l;ny/=l;if(nx*dx+ny*dy>0){nx=-nx;ny=-ny}hit={x:ox+dx*t,y:oy+dy*t,d:t,nx,ny}}}
   return hit;
