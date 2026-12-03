@@ -51,9 +51,11 @@ function findAnchor(tr,p){
 function newRacer(tr){const s=tr.T.start;
   return {x:s[0],y:s[1],vx:0,vy:0,dir:1,mode:'ground',fn:[0,1],ws:0,ax:0,ay:0,ropeL:0,coy:0,jbuf:0,bumpT:0,bumpDir:1,aCool:0,boostT:0,dead:0,freeze:0,
     safe:{x:s[0],y:s[1],dir:1},fin:false,time:0,deaths:0,lap:0,seg:0,s:0,prog:0}}
+function trackDirS(tr,p){const a=pointAt(tr,p.s||0),b=pointAt(tr,(p.s||0)+3),dx=b[0]-a[0];return Math.abs(dx)>.6?(dx>0?1:-1):0}   // 0 = tratto verticale
 function trackDir(tr,p){const a=pointAt(tr,p.s||0),b=pointAt(tr,(p.s||0)+3),dx=b[0]-a[0];return Math.abs(dx)>.6?(dx>0?1:-1):p.dir}
-function startWall(p,side,emit){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<1.5;p.vy=p.wslide?Math.min(p.vy,0):p.vy*.5;p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit)}
-function wallJump(p,emit){p.dir=-p.ws;p.vx=p.dir*K.WJX;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p)}
+function startWall(p,side,emit,tr){p.mode='wall';p.ws=side;p.dir=side;p.vx=0;p.wslide=p.vy<1.5;p.vy=p.wslide?Math.min(p.vy,0):p.vy*.5;p.wallT=0;emit('stick',p);if(p.jbuf>0)wallJump(p,emit,tr)}
+function wallJump(p,emit,tr){if(tr&&!p.fin&&trackDirS(tr,p)===p.ws){p.dir=p.ws;p.vx=-p.ws*.6;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p);return}   // il percorso va oltre il muro: si sale, non si torna indietro
+  p.dir=-p.ws;p.vx=p.dir*K.WJX;p.vy=K.WJY;p.mode='air';p.aCool=.22;p.jbuf=0;p.bumpT=0;emit('walljump',p)}
 function step(tr,p,inp,h,emit){
   const hold=inp.hold&&!p.fin;
   if(p.mode==='rope'){
@@ -67,7 +69,7 @@ function step(tr,p,inp,h,emit){
     const ex=p.x-p.ax,ey=p.y-p.ay,E=Math.hypot(ex,ey)||1;
     if(E>p.ropeL){const ux=ex/E,uy=ey/E;p.x=p.ax+ux*p.ropeL;p.y=p.ay+uy*p.ropeL;const vr=p.vx*ux+p.vy*uy;if(vr>0){p.vx-=vr*ux;p.vy-=vr*uy}}
     const c=collide(tr,p);
-    if(c.wall){startWall(p,c.wall,emit);return}
+    if(c.wall){startWall(p,c.wall,emit,tr);return}
     if(c.floor){p.mode='ground';p.fn=c.fn;emit('land',p,3)}
     return;
   }
@@ -76,8 +78,8 @@ function step(tr,p,inp,h,emit){
     const c=collide(tr,p);
     if(c.floor&&p.vy<=0){p.mode='ground';p.fn=c.fn;p.dir=trackDir(tr,p);p.bumpDir=p.ws;p.bumpT=.28;emit('bump',p);return}
     if(c.ceil&&p.vy>0)p.vy=0;
-    if(c.wall!==p.ws){p.mode='air';if(p.vy>0){p.vy=Math.max(p.vy,5);p.vx=p.ws*K.RUN;p.dir=p.ws;emit('mantle',p)}else{p.dir=-p.ws;p.vx=p.dir*2}return}
-    if(!p.wslide&&p.wallT>K.CLING){p.mode='air';p.dir=-p.ws;p.vx=p.dir*2.5;emit('slip',p)}
+    if(c.wall!==p.ws){p.mode='air';if(p.vy>0){p.vy=Math.max(p.vy,5);p.vx=p.ws*K.RUN;p.dir=p.ws;emit('mantle',p)}else{const td=trackDirS(tr,p);p.dir=td||-p.ws;p.vx=td===p.ws?0:p.dir*2}return}
+    if(!p.wslide&&p.wallT>K.CLING){p.mode='air';const td=trackDirS(tr,p);if(td===p.ws){p.dir=td;p.vx=-p.ws*.3}else{p.dir=-p.ws;p.vx=p.dir*2.5}emit('slip',p)}
     return;
   }
   const target=p.dir*(K.RUN+(p.boostT>0?K.SPD:0))*(p.fin?.3:1)*(p.slowT>0?.55:1)*(p.stunT>0?.08:1);
@@ -97,9 +99,9 @@ function step(tr,p,inp,h,emit){
     p.vy=Math.max(-26,p.vy-tr.G*h);
     const pvy=p.vy;p.x+=p.vx*h;p.y+=p.vy*h;
     const c=collide(tr,p);
-    if(c.wall&&(c.wall===p.dir||Math.sign(p.vx)===c.wall)&&!c.floor){startWall(p,c.wall,emit);return}
+    if(c.wall&&(c.wall===p.dir||Math.sign(p.vx)===c.wall)&&!c.floor){startWall(p,c.wall,emit,tr);return}
     if(c.wall&&c.wall===p.dir){const fresh=p.bumpT<=0;p.bumpDir=p.dir;p.bumpT=.28;const td=trackDir(tr,p);if(td!==p.dir){p.dir=td;p.vx=p.dir*2}else p.vx=0;if(fresh)emit('bump',p)}
-    if(c.floor&&p.vy<=.01){p.mode='ground';p.fn=c.fn;emit('land',p,-pvy)}
+    if(c.floor&&p.vy<=.01){p.mode='ground';p.fn=c.fn;const td=trackDirS(tr,p);if(td&&!p.fin)p.dir=td;emit('land',p,-pvy)}
   }
   if(p.mode==='ground')for(const pd of tr.T.pads){if(p.x>pd.x0&&p.x<pd.x1&&Math.abs(p.y-K.R-pd.y)<.3){
     if(pd.t==='b'){p.vy=K.BOUNCE;p.mode='air';emit('bounce',p,pd)}else if(p.boostT<.9){p.boostT=1.4;emit('speed',p,pd)}}}
@@ -125,7 +127,7 @@ function update(tr,p,inp,dt,emit){
   if(p.stunT>0){p.stunT-=dt;inp={press:false,hold:false}}
   p.holdT=inp.hold?(p.holdT||0)+dt:0;const airPress=inp.press&&p.mode==='air'&&p.coy<=0;
   if(inp.press&&!p.fin)p.jbuf=.12;
-  if(p.jbuf>0&&p.mode==='wall')wallJump(p,emit);
+  if(p.jbuf>0&&p.mode==='wall')wallJump(p,emit,tr);
   if(p.jbuf>0&&p.bumpT>0&&p.mode==='ground'&&trackDir(tr,p)!==p.bumpDir){
     const r=ray(tr,p.x,p.y,p.bumpDir,0,K.R+1.2);
     if(r&&Math.abs(r.nx)>.6){p.ws=p.bumpDir;wallJump(p,emit)}}
