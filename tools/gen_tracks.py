@@ -4,9 +4,10 @@ La roccia si costruisce con forme che si aggiungono (add) o si scavano (carve) -
 Scrive src/tracks_gen.json. Poi i percorsi dei bot: node src/solve.js <indice> <seme> 3 250 <penalità> <A|M|C>
 """
 import json, os, math
-from shapely.geometry import Polygon, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
+KEEP = ['beach']   # schemi pubblicati (gli altri sono bozze da sistemare)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def R(x0, y0, x1, y1): return box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
@@ -68,6 +69,15 @@ class Track:
                 if kinds and not any(a < x < b and abs(yy - y) < 3 for a, b, yy in busy) and not s.rock.intersects(spot) and s.rock.intersects(below):
                     s.decor.append({'t': 'prop', 'k': kinds[k % len(kinds)], 'x': round(x, 2), 'y': y}); k += 1
                 x += 7.5
+        def floor_at(x, ytop):
+            g = s.rock.intersection(LineString([(x, -3), (x, ytop)]))
+            return None if g.is_empty else g.bounds[3]
+        y0 = s.line[0][1] + .5
+        fy = floor_at(12, y0)
+        if fy is not None: s.start = (12, round(fy + .46, 3))
+        if s.gate:
+            gy = floor_at(s.gate[0], y0)
+            if gy is not None: s.gate = [s.gate[0], round(gy, 2), s.gate[2]]
         sh = s.shaft or [s.w - 4.5, s.w, 3, 15]
         tr = {'id': s.tid, 'name': s.name, 'w': s.w, 'h': s.h, 'start': list(s.start), 'g': s.g, 'hazard': s.hazard,
               'gate': s.gate or [s.line[0][0], 2, 10], 'floors': sorted({l[2] for l in s.lanes})[:2] or [2, 15],
@@ -89,21 +99,25 @@ TH = {
 PROPS = {'beach': ['palm', 'shell'], 'lake': ['reed', 'lily', 'reed'], 'forest': ['mushroom', 'bush'], 'snow': ['pine', 'snowman', 'pine'], 'city': ['lamp', 'hydrant'], 'volcano': ['rock', 'vent'], 'moon': ['flag', 'antenna', 'flag'], 'sky': ['star', 'balloon']}
 OUT = []
 
-# ======================= 3. SPIAGGIA: tutto all'aperto, dune e pontile di legno =======================
-t = Track('beach', 'Spiaggia Tropicale', 100, 24, TH['beach'], hazard='water')
-dunes = lambda x: 2 + hump(26, 7, 2.6)(x) + hump(66, 6, 1.8)(x)
-t.add(ground(-1, 39, dunes), ground(49, 101, dunes)).hz(39, 49, 0)
-t.add(R(56, 2, 58, 3.4)).hz(74, 75.2, 2)
-t.add(R(87, 5.5, 92, 6.2), R(94, 9, 99.9, 9.7), R(84, 12, 90, 12.7)).pad('b', 95.5, 97.1, 2)
-t.add(R(8, 13.6, 82, 14.4)).carve(R(58, 13, 63, 15))
-t.add(R(40, 14.4, 42, 15.8), R(26, 14.4, 27.4, 15.6)).hz(48, 52, 14.4).pad('s', 70, 72.6, 14.4, -1)
-t.add(R(44, 21.5, 56, 25), R(10, 20.5, 20, 25))
-t.lanes = [(0, 38, 2), (50, 94, 2), (9, 57, 14.4), (64, 81, 14.4)]
-t.line = [(10, 3), (19, 3.4), (26, 5.6), (33, 3.4), (39, 3.4), (44, 5.5), (49, 3.4), (66, 4.8), (86, 3), (89, 7), (96.5, 10.5), (89, 13.5), (80, 15.4),
-          (63, 15.4), (60.5, 16.5), (58, 15.4), (52, 17), (48, 17), (41, 17), (27, 16.6), (9, 15.4), (4, 13), (4, 3)]
-t.gate = [10, 2, 13.6]; t.shaft = [84, 100, 2, 13]
-t.rope(44, 7.5).rope(50, 18.6).sign(92, 3.6, ['SALTA', 'SU!'], w=3.6).arrow(4, 9, -1).arrow(90, 16, -1)
-t.boxes = [[18, 3.4], [53, 3.4], [80, 3.4], [68, 15.6], [33, 15.6], [14, 15.6]]
+# ======================= SPIAGGIA: anello pulito come i primi due (sotto -> camino a destra -> passerella sopra -> discesa a sinistra) =======================
+t = Track('beach', 'Spiaggia Tropicale', 88, 28, TH['beach'], hazard='water')
+dune = lambda x: 2 + hump(26, 4.5, 1.3)(x) + hump(57, 4, 1.0)(x)
+t.add(ground(-1, 89, dune))
+t.carve(R(37.5, 0, 42.5, 2.6)).hz(37.5, 42.5, 0, 1.45)                      # pozza d'acqua scavata nella sabbia (si salta)
+t.add(R(48, 2, 49.6, 3.5)).pad('s', 64, 66.6, 2)                            # cassa + turbo
+t.add(R(70, 4.3, 84, 15))                                                   # blocco del pontile: sotto c'e' il passaggio basso
+t.add(R(8, 13.4, 84, 15))                                                   # passerella di legno (piena, senza buchi)
+t.carve(R(44, 14.05, 51, 15.1)).hz(44, 51, 14.05, .8)                       # vasca d'acqua sulla passerella: serve la corda
+t.carve(R(20, 14.05, 23, 15.1)).hz(20, 23, 14.05, .8)                       # vasca piccola: si salta
+t.add(P((66, 15), (68.5, 16.6), (71.5, 16.6), (74, 15)))                    # dosso di sabbia
+t.add(R(31, 15, 32.6, 16.4)).pad('s', 56, 58.6, 15, -1)                     # cassa + turbo
+t.add(R(40, 22.6, 55, 29), R(12, 23, 24, 29), R(72, 23.5, 82, 29))          # scogliere in alto (appigli per la corda)
+t.lanes = [(0, 36, 2), (44, 69, 2), (9, 43, 15), (52, 65, 15)]
+t.line = [(10, 3), (20, 3.4), (26, 4.8), (32, 3.4), (36, 3.4), (40, 5.4), (44, 3.4), (48.8, 4.9), (54, 3.4), (57, 4.4), (62, 3.2), (70, 3), (86, 3),
+          (86, 14), (86, 17), (78, 16.5), (70, 17.6), (62, 16.5), (54, 16.5), (47.5, 17.8), (41, 16.5), (31.8, 17.4), (26, 16.5), (21.5, 17.2), (14, 16.5), (7, 16.5), (3.5, 15), (3.5, 3)]
+t.gate = [10, 2, 13.4]; t.shaft = [84, 88, 3, 15]
+t.rope(47.5, 19.3).sign(78, 3.6, ['PASSAGGIO', 'BASSO'], w=4.6).sign(86, 9, ['TOCCA E', 'RIMBALZA'], 'wall', w=3.6).arrow(3.5, 9, -1).arrow(86, 12, 1)
+t.boxes = [[16, 3.4], [52, 3.4], [76, 3.4], [60, 16.4], [36, 16.4], [12, 16.4]]
 OUT.append(t.build())
 
 # ======================= 4. LAGO: ninfee da saltare e grande collina in diagonale =======================
@@ -148,7 +162,7 @@ OUT.append(t.build())
 # ======================= 6. VETTA: grotta di ghiaccio sotto, cresta della montagna sopra =======================
 t = Track('snow', 'Vetta Innevata', 112, 36, TH['snow'], mode='carve', hazard='ice')
 t.carve(R(0, 2, 104, 9.5))
-t.carve(R(104.5, 2, 110, 30))
+t.carve(R(103, 2, 110, 30))
 mount = lambda x: 12 + 15 * max(0, 1 - abs(x - 60) / 48) + (1.2 if 18 < x < 30 else 0)
 t.carve(P(*([(0, 36), (0, 13)] + [(x, mount(x)) for x in range(0, 109, 2)] + [(108, 13.4), (110, 13.4), (110, 36)])))
 t.add(R(108, 13.4, 110, 14)).carve(R(0, 9.4, 6, 14))
@@ -247,6 +261,7 @@ t.sign(103.8, 7, ['SALTA', 'SU!'], w=3.4).rope(31, 26).rope(56, 26.5).arrow(4, 1
 t.boxes = [[14, 4.3], [48.5, 6.5], [82, 5], [88, 21.3], [59.5, 21.8], [31.5, 22.3]]
 OUT.append(t.build())
 
+OUT = [o for o in OUT if o[0]['id'] in KEEP]
 out = {'tracks': [a for a, b in OUT], 'ui': [b for a, b in OUT]}
 json.dump(out, open(os.path.join(ROOT, 'src', 'tracks_gen.json'), 'w'), separators=(',', ':'))
 print(len(OUT), 'schemi:', ', '.join(a['id'] for a, b in OUT))
